@@ -9,6 +9,7 @@
 |-|-|-|
 |- GPU 内部执行流程（SM / warp / 线程块调度，GH100 精读）|- 线程由谁执行、三层调度与调度单位、与 OS 线程的区别、CPU↔GPU 数据交互、Figure 7 逐块精读|- [002.GPU内部执行流程.md](002.GPU内部执行流程.md) <br/> - 官方图摘录：[imgs/](imgs/)|
 |- 内核如何驱动 GPU（异构计算全链路）|- 七层软件栈（libcudart→libcuda→ioctl→nvidia.ko→GSP-RM→硬件）、kernel launch 九步全旅程、三种内存分配路径与 UVM 缺页迁移、GSP RPC、nouveau 主线对照、多卡 P2P/NVLink/集群组件；证据=本地 open-gpu-kernel-modules 620.73.04 + Linux 7.1.3 nouveau 源码行号实测|- [003.内核如何驱动GPU.md](003.内核如何驱动GPU.md) <br/> - 源码树：000.SOURCE_CODE/004.OPEN-GPU-KERNEL-MODULES|
+|- GPU kernel 是什么（CUDA 编程指南精读）|- kernel 的定义（GPU 的执行入口点，必须 launch，与 OS 内核不是一回事）与四层拆解：语言层（`__global__`/`__device__`、PTX→cubin→fatbin）、启动层（`<<<>>>` 执行配置与异步 launch）、编程模型层（grid/block/warp/thread 与内建变量下标）、硬件层（SM 资源与 occupancy 官方算例）；tile kernel 对照（`__tile_global__`，同样必须 launch）；kernel 的一生全景图；证据=CUDA Programming Guide Release 13.5 物理页逐条核实|- [004.GPU-KERNEL是什么.md](004.GPU-KERNEL是什么.md) <br/> - 主线：[cuda-programming-guide.pdf#物理页 23](cuda-programming-guide.pdf#page=23)（Release 13.5，§1.2/§1.3/§2.1/§2.3/§2.4/§3.2.2） <br/> - 官方图摘录：[imgs/](imgs/)|
 
 ---
 
