@@ -76,3 +76,29 @@
 - 构建日志 grep 清零项：`SEVERE`、`toc.no_title`、`Unknown target name`、`Title level inconsistent`、`Title underline too short`、`SystemMessagePropagation`（flat-table 续行错列等中止类，见禁忌 9）；`Unexpected indentation`/`Malformed table` 属 `::`-家族遗留（存量约 405 条，round-2 QA 统一"译文移块后"处理，新批次不得新增）；
 - 辅助扫描脚本在 [009.IGNORE/net-trans-tools/qa/](009.IGNORE/net-trans-tools/qa/)：`scan-broken-titles.py`（坏标题形状）、`fix-broken-titles.py`（机械修复，幂等）、`scan-colon-shape.py`（`::` 形状清单）；
 - docutils 单机诊断会误报 `include::` 路径、未知指令/角色（sphinx 扩展），过滤后再看，最终以 sphinx 构建为准。
+
+## ASCII 架构图写作与对齐规范
+
+在大多数编辑器与 Markdown 预览器（VSCode、Obsidian、Typora、浏览器）的默认字体中，**1 个中文汉字的渲染宽度约为 `1.7–1.85` 列而非严格 `2.0` 列**，且 `→`、`↔`、`▼`、`▲`、`►`、`◄`、`✓`、`✗`、`█`、`µ`、`–` 等 Ambiguous Unicode 字符宽度随字体/locale 漂移。因此只要封闭框内不同行混入不同数量的中文或上述符号，右边框 `│` 就必然错位。
+
+### 写作硬规则
+
+1. **封闭框内 100% 纯 ASCII（零中文、零宽窄不定符号）**：
+   - 仅使用标准框线字符 `┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼ ─ │` 绘制边框与连线；
+   - 框内一律使用简洁规范的英文术语（如 `SM/CU`、`GMMU + TLB`、`IOMMU`、`Copy Engine`、`fault buffer`、`DDR5`）；
+   - 箭头与符号统一用确定 1 列的纯 ASCII：`->`、`<-`、`<->`、`v`、`^`、`>`、`<`、`[Y]`/`[N]`、`#`、`us`、`-`（禁用 `→↔▼▲►◄✓✗█µ–`）。
+2. **中英互补：中文解释放框外，多栏对比改用 Markdown 表格**：
+   - 紧接 ASCII 代码块下方加一段 `> 图例速读:` 或要点列表，用中文把关键链路与设计原因讲透；
+   - 多列属性对比（如总线特性对比、平台矩阵）优先使用**原生 Markdown 表格**，天然跨字体对齐，无需用 ASCII 框硬撑中文。
+3. **竖向连线严格同列**：
+   - 同一信号线上的 `┬`、`┴`、`┼`、`│`、`v`、`^` 必须落在相同的 0-based 列号上；外框左侧不要放中英文混排文字顶着左边框。
+4. **架构图突出具体硬件单元与总线能力**：
+   - 涉及系统/硬件拓扑时，尽量按服务器计算场景具象画出关键硬件单元，并在互连层直接标明功能（如 PCIe 的 `DMA / BAR MMIO / MSI-X / PASID+ATS+PRI`，一致性总线的 `NVLink-C2C / xGMI / CXL` 等）。
+
+### 质检脚本与跨 Agent Skill
+
+- 项目已内置跨 agent skill：[`.agents/skills/ascii-diagram-align/SKILL.md`](.agents/skills/ascii-diagram-align/SKILL.md)（ZCode 等兼容 `.agents/skills/` 的 agent 自动发现生效）；
+- 每次新增或修改 Markdown 中的 ASCII 图后，必须运行校验脚本直至返回 `0`：
+  ```bash
+  python3 .agents/skills/ascii-diagram-align/scripts/check_ascii_diagrams.py <file_or_dir>
+  ```
