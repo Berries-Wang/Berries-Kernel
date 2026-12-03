@@ -11,5 +11,6 @@
   "files.associations": {
     "*.h": "c",
     "*.c": "c"
-  }
+  },
+  "cmake.sourceDirectory": "/Volumes/WORK_SPACE_PLUS/OPEN_SOURCE/Berries-Kernel/015.STU-CODE/000.NVIDIA_GPU_CUDA"
 }

@@ -29,12 +29,12 @@ HMM 解决两件事:
 传统 GPU 编程是 **split address space (分裂地址空间)**: `malloc` 的内存和 `cudaMalloc` 的内存是两个世界, 指针不能互用, 复杂数据结构(链表/树)必须整体拷贝并重写所有指针.
 
 ```
-     split address space (传统)              shared address space (HMM)
-┌────────────┐                  ┌────────────┐   ┌────────────┐              ┌────────────┐
-│ CPU: VA    │ ═══════════════► │ GPU: VA    │   │ CPU: VA    │  同一份 VA   │ GPU: VA    │
-│ malloc     │  手动拷贝+指针   │ 设备分配器 │   │ malloc     │ ──页表镜像─► │ GMMU       │
-└────────────┘   重映射(易错)   └────────────┘   └────────────┘  +自动迁移   └────────────┘
-  两个独立世界, 库之间无法传递指针               任意指针 CPU/GPU 通用, 数据按需搬家
+        split address space (legacy)                     shared address space (HMM)
+┌────────────┐                ┌────────────┐    ┌────────────┐                ┌────────────┐
+│ CPU: VA    │ ═════════════> │ GPU: VA    │    │ CPU: VA    │    same VA     │ GPU: VA    │
+│ malloc     │  manual copy   │ cudaMalloc │    │ malloc     │ ───mirror───>  │ GMMU       │
+└────────────┘  + remap ptrs  └────────────┘    └────────────┘   + migrate    └────────────┘
+  手动拷贝 + 指针重映射(易错), 两个独立世界       同一份 VA 页表镜像 + 自动迁移, 指针通用
 ```
 
 ## 3. 学习路线 (按序阅读)
@@ -78,7 +78,7 @@ HMM 解决两件事:
 
 ## 参考资料
 - [内核官方文档: HMM (v6.8)](https://docs.kernel.org/v6.8/mm/hmm.html)
-  + [异构内存管理 (HMM) 中文文档截图](<./999.REFS/Screenshot 2026-01-24 at 15-20-01 异构内存管理 (HMM) — The Linux Kernel documentation.png>)
+  + [异构内存管理 (HMM)](../../../000.SOURCE_CODE/003.LINUX-7.1.3/000.LINUX-7.1.3/Documentation/mm/hmm.rst)
 - 相关目录: [019.IOMMU](../019.IOMMU/README.md) (设备侧地址翻译) / [011.MMU](../011.MMU%28Memory%20Management%20Unit%29) / [022.页面回收](../022.页面回收%28page%20reclaim%29) / [005.内存分配](../005.内存分配)
 - 源码 (v6.8): [mm/hmm.c](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/mm/hmm.c?h=v6.8) / [mm/migrate_device.c](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/mm/migrate_device.c?h=v6.8) / [mm/memremap.c](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/mm/memremap.c?h=v6.8)
 - 驱动: [nouveau_svm.c](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/gpu/drm/nouveau/nouveau_svm.c?h=v6.8) / [kfd_migrate.c](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/tree/drivers/gpu/drm/amd/amdkfd/kfd_migrate.c?h=v6.8) / 本机 `/usr/src/nvidia-580.178.04/nvidia-uvm/`
