@@ -5,13 +5,21 @@
 - 学习:[最权威的文档: Documentation/admin-guide/mm/](../../000.SOURCE_CODE/003.LINUX-7.1.3/000.LINUX-7.1.3/Documentation/admin-guide/mm/concepts.rst)
 
 ## 页面类型总览(防混淆)
-- [024.Linux内核内存页面类型总览(LINUX-7.1.3).md](./024.Linux内核内存页面类型总览%28LINUX-7.1.3%29.md) —— 匿名页/文件页/shmem/swapcache/page_type(PGTY_*)/migratetype/zone/arm64 虚拟地址空间/大页家族, 5 个维度 + 混淆点 FAQ + file:line 速查表(7.1.3 逐条核实, 内嵌源码)
+- [024.Linux内核内存页面类型总览.md](./024.Linux内核内存页面类型总览.md) —— 匿名页/文件页/shmem/swapcache/page_type(PGTY_*)/migratetype/zone/arm64 虚拟地址空间/大页家族, 5 个维度 + 混淆点 FAQ + file:line 速查表(7.1.3 逐条核实, 内嵌源码)
 
 ## MOS5 精读系列（Modern Operating Systems 5th Edition §10.4）
 - [003.Linux内核内存组织方式.md](./003.Linux内核内存组织方式.md) —— 新增「内存区域(ZONE)划分」一节:ZONE_DMA/DMA32/NORMAL/HIGHMEM 教科书引文(书页 750-751) + x86 32 位与 64 位布局图 + `enum zone_type`(mmzone.h:872) 与 arm64 `zone_sizes_init` 对照
 - [011.MMU(Memory Management Unit)](./011.MMU%28Memory%20Management%20Unit%29/011.MMU%28Memory%20Management%20Unit%29.md) —— 新增附录「MOS5 Figure 10-16:Linux 四级页表(通用模型)」:五字段逐级查表重绘图、两级/三级"折叠"实现、五级页表(4.14+)、arm64 字段宽度对照
-- [025.MOS5-Figure10-18-页面回收状态机(PFRA).md](./025.MOS5-Figure10-18-页面回收状态机%28PFRA%29.md) —— Figure 10-18 重绘:PG_active×PG_referenced 四状态 + 升降级箭头,与 `folio_mark_accessed`/`folio_check_references` 源码逐条对应
+- [025.MOS5-Figure10-18-页面回收状态机(PFRA).md](./025.MOS5-Figure10-18-页面回收状态机%28PFRA%29.md) —— Figure 10-18 重绘:PG_active×PG_referenced 四状态 + 8 条升降级箭头(纯 ASCII),与 `folio_mark_accessed`/`folio_check_references`/`shrink_active_list`(PGREFILL) 源码逐条对应;补充 PFRA 四类页面/kswapd/32 页批次/arm64 AF 位(ARM ARM D8.5.1)/vmstat 观测/MGLRU 与 5.9 对照/审核记录
 - Figure 10-13(内存映射文件)在 [033.文件系统/008.地址空间/002](../033.文件系统/008.地址空间/002.MOS5-10.4-内存映射文件Figure10-13.md)
+
+## OOM-Killer
+- [016.OOM-Killer/README.md](./016.OOM-Killer/README.md) —— 目录入口:正文导航 + 参考资料 + 勘误记录
+- [016.OOM-Killer/001.OOM-Killer源码机制解析.md](./016.OOM-Killer/001.OOM-Killer源码机制解析.md) —— 基于 Linux 7.1.3 的完整机制解析:`out_of_memory()` 的 4 个入口(页分配器 / memcg / kswapd+MGLRU / sysrq)、评分公式、`oom_reaper` 异步收割、victim 预留水位线折扣、memcg 充值 15 级阶梯、日志逐字段解读、5.9 vs 7.1.3 对照(file:line 逐条核实, 内嵌源码)
+
+## 系统调用与栈(LINUX-7.1.3 / arm64)
+- [018.mmap系统调用分析/README.md](./018.mmap系统调用分析/README.md) —— glibc `mmap64` -> `svc #0` -> `SYSCALL_DEFINE6(mmap)` -> `ksys_mmap_pgoff` -> `do_mmap` -> `__get_unmapped_area` -> `mmap_region`/`__mmap_region` 全链路源码走读:VMA 合并四情形、arm64 48 位窗口与 `mmap_rnd_bits`、`/proc/pid/maps` 对账、`munmap` 反向链路、5.9 vs 7.1.3 对照(file:line 逐条核实, 内嵌源码)
+- [000.线程栈.md](./000.线程栈.md) —— 主线程栈 / pthread 栈 / 内核栈三种栈的来源与限制:glibc 2.40 的 `PTHREAD_STACK_MIN`(arm64 = 128K, 不是 x86_64 的 16K)、默认线程栈取自 `RLIMIT_STACK`(8MB 的真正出处)、`allocate_stack` 的 `mmap(PROT_NONE)` + guard page;内核 `create_init_stack_vma`/`expand_downwards`/`acct_stack_growth`、`THREAD_SIZE`、vmap 栈、`cpu_switch_to` 与溢出检测
 
 ## ARM64内存管理
 ![wechat_2025-10-28_073540_557.png](../003.高速缓存/IMGS/wechat_2025-10-28_073540_557.png)
