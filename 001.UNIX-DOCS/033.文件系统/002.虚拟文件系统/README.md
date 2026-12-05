@@ -19,47 +19,58 @@
 
 > 上文 [VFS 架构](#vfs-架构) 图片的代码版：每层标一个可跳转的 7.1.3 实测锚点，自上而下正是 `write(2)` 的一次旅程。
 
+```text
+┌─────────────────────────────── User Space ───────────────────────────────┐
+│  app: fprintf/fwrite/read ...                 glibc wrappers             │
+└──────────────────────────────────────────┬───────────────────────────────┘
+                                           │ syscall (svc #0)
+                                           v
+┌───────────────────────────── Syscall Layer ──────────────────────────────┐
+│ SYSCALL_DEFINE3(write, ...)                 fs/read_write.c:748          │
+│   └> ksys_write(fd, buf, count)             fs/read_write.c:729          │
+│        └> vfs_write(file, ...)              fs/read_write.c:668          │
+└──────────────────────────────────────────┬───────────────────────────────┘
+                                           │
+                                           v
+┌───────────────────────────── VFS Core Layer ─────────────────────────────┐
+│ Four objects (every open file lives in these four trees):                │
+│   struct file        "one open"       include/linux/fs.h:1260            │
+│   struct inode       "one file"       include/linux/fs.h:767             │
+│   struct dentry      "one name"       include/linux/dcache.h:93          │
+│   struct super_block "one instance"   include/linux/fs/super_types.h:132 │
+│ Object-oriented method tables (VFS knows only function pointers,         │
+│ never a concrete file system):                                           │
+│   file_operations (.read_iter/.write_iter)   fs.h:1926                   │
+│   inode_operations / super_operations / dentry_operations                │
+│ Caches: dentry cache (dcache) | inode cache                              │
+└──────────────────────────────────────────┬───────────────────────────────┘
+                                           │ f_op->write_iter(...) indirect call
+                                           v
+┌─────────────────────── Concrete File System Layer ───────────────────────┐
+│  file_system_type.init_fs_context/kill_sb  include/linux/fs.h:2338       │
+│  ┌─────────────────────┬──────────┬──────────┬──────────┬────────────┐   │
+│  │ ext4                │ xfs/btrfs│ proc     │ sysfs    │ tmpfs/...  │   │
+│  │ ext4_file_operations│          │ proc_... │          │            │   │
+│  │ ext4/file.c:974     │          │          │          │            │   │
+│  └─────────────────────┴──────────┴──────────┴──────────┴────────────┘   │
+│  disk-based: ext4, xfs, btrfs          virtual: made up in memory        │
+└──────────────────────────────────────────┬───────────────────────────────┘
+                                           │ (only disk-based file systems go further down)
+                                           v
+┌──────────────────── Address Space / Page Cache Layer ────────────────────┐
+│  struct address_space (one per inode)  <- unit of writeback organisation │
+└──────────────────────────────────────────┬───────────────────────────────┘
+                                           v
+                Generic Block Layer -> Block Driver -> Disk
 ```
-┌─────────────────────────── 用户态 ────────────────────────────┐
-│  应用: fprintf/fwrite/read ...        glibc 封装              │
-└───────────────────────────┬───────────────────────────────────┘
-                            │ syscall(svc #0)
-┌───────────────────────────▼────────────── 系统调用层 ─────────┐
-│ SYSCALL_DEFINE3(write,...)              fs/read_write.c:748   │
-│   └► ksys_write(fd,buf,count)           fs/read_write.c:729   │
-│        └► vfs_write(file,...)           fs/read_write.c:668   │
-└───────────────────────────┬──────────────── VFS 核心层 ───────┐
-│  四大对象(每个打开的文件都在这四棵结构里):                       │
-│   struct file        "一次打开"     include/linux/fs.h:1260    │
-│   struct inode       "一个文件"     include/linux/fs.h:767     │
-│   struct dentry      "一个名字"     include/linux/dcache.h:93  │
-│   struct super_block "一个实例"     include/linux/fs/super_types.h:132
-│  面向对象的方法表(VFS 只认函数指针,不认识任何具体文件系统):      │
-│   file_operations(.read_iter/.write_iter) fs.h:1926            │
-│   inode_operations / super_operations / dentry_operations      │
-│  缓存: dentry cache(dcache) ∥ inode cache                      │
-└───────────────────────────┬───────────────────────────────────┘
-                            │ f_op->write_iter(...) 间接调用
-┌───────────────────────────▼────────────── 具体文件系统层 ──────┐
-│  file_system_type.get_sb/kill_sb        include/linux/fs.h:2338│
-│  ┌──────────┬──────────┬──────────┬──────────┬───────────────┐ │
-│  │ ext4     │ xfs/btrfs│ proc     │ sysfs    │ tmpfs/...     │ │
-│  │ ext4_file│          │ proc_... │          │               │ │
-│  │ _oper-   │          │          │          │               │ │
-│  │ ations   │          │          │          │               │ │
-│  │ ext4/    │          │          │          │               │ │
-│  │ file.c:974          │          │          │               │ │
-│  └──────────┴──────────┴──────────┴──────────┴───────────────┘ │
-│         基于磁盘                        虚拟(内存里现造内容)     │
-└───────────────────────────┬───────────────────────────────────┘
-                            │ (磁盘类才往下走)
-┌───────────────────────────▼────── 地址空间/页缓存层 ───────────┐
-│  struct address_space(每个 inode 一个) ← write_back 的组织单位  │
-└───────────────────────────┬───────────────────────────────────┘
-                            ▼
-                     通用块层 → 块驱动 → 磁盘
-      (写全流程见 [000.块设备的操作](../../052.INPUT_OUTPUT/000.块设备/000.块设备的操作.md) 写流程章节)
-```
+
+> 图例速读(自上而下正是 `write(2)` 的一次旅程,各层的 7.1.3 实测锚点均可点击):
+> - **User Space(用户态)**:应用调 `fprintf`/`fwrite`/`read` 等,由 glibc 封装成系统调用;`svc #0` 即 arm64 的系统调用指令(SVC,supervisor call)。
+> - **Syscall Layer(系统调用层)**:`SYSCALL_DEFINE3(write, ...)` <sup>[fs/read_write.c:748](../../../000.SOURCE_CODE/003.LINUX-7.1.3/000.LINUX-7.1.3/fs/read_write.c)</sup> → `ksys_write(fd, buf, count)`(:729)→ `vfs_write(file, ...)`(:668)。
+> - **VFS Core Layer(VFS 核心层)**:四大对象——`struct file`"一次打开" <sup>[include/linux/fs.h:1260](../../../000.SOURCE_CODE/003.LINUX-7.1.3/000.LINUX-7.1.3/include/linux/fs.h)</sup>、`struct inode`"一个文件"(fs.h:767)、`struct dentry`"一个名字" <sup>[include/linux/dcache.h:93](../../../000.SOURCE_CODE/003.LINUX-7.1.3/000.LINUX-7.1.3/include/linux/dcache.h)</sup>、`struct super_block`"一个实例" <sup>[include/linux/fs/super_types.h:132](../../../000.SOURCE_CODE/003.LINUX-7.1.3/000.LINUX-7.1.3/include/linux/fs/super_types.h)</sup>;面向对象的方法表(VFS 只认函数指针,不认识任何具体文件系统):`file_operations`(.read_iter/.write_iter,fs.h:1926)、`inode_operations`/`super_operations`/`dentry_operations`;缓存:dentry cache(dcache)与 inode cache。
+> - **Concrete File System Layer(具体文件系统层)**:注册入口 `file_system_type`(`init_fs_context`/`kill_sb`,fs.h:2338;旧内核的 `get_sb` 成员在 7.1.3 已不存在),内嵌一张具体文件系统表——ext4(`ext4_file_operations`,fs/ext4/file.c:974)、xfs/btrfs 是基于磁盘的(disk-based),proc(`proc_...`)、sysfs、tmpfs 是虚拟的(内容在内存里现造);只有磁盘类文件系统才继续往下走。
+> - **Address Space / Page Cache Layer(地址空间/页缓存层)**:每个 inode 一个 `struct address_space`,它是回写(write_back)的组织单位。
+> - 通用块层 → 块驱动 → 磁盘:写全流程见 [000.块设备的操作](../../052.INPUT_OUTPUT/000.块设备/000.块设备的操作.md) 的"写流程"章节。
 
 读法三要点：
 

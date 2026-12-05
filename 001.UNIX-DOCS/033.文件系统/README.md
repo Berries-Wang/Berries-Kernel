@@ -90,53 +90,79 @@ Inodes: Total: 0          Free: 0
 > 参考 MOS5 [Figure 10-22 "The Linux I/O system showing one file system in detail"](../../007.BOOKs/现代操作系统/Modern%20Operating%20Systems%205th%20Edition-PDF-01.pdf#page=792)(书页 763/PDF 792)重绘并扩展成"全景"视角:10-22 只画了一个本地文件系统的 I/O 路径,这里把 VFS 之下"挂着的各种文件系统"与左右两侧的内存管理/网络栈一并画出。各层内核实体均标注 Linux 7.1.3 源码位置。
 
 ```text
-                                用户进程 (task_struct → files_struct)
-                                    │
-              fd ──────────────────►│  open/read/write/ioctl/stat… (系统调用)
-                                    │
-╔═══════════════════════════════════▼══════════════════════════════════════════╗
-║  VFS 虚拟文件系统 (fs/)                                                      ║
-║   file(fd)──► dentry──► inode──► superblock        四对象见 002.虚拟文件系统 ║
-║      │                           │                                           ║
-║      │ struct file_operations    │ struct inode_operations / super_operations║
-║      │ (函数指针,每类一套)       │   挂载点: dentry → vfsmount(mount表)      ║
-╚══════╪═══════════════════════════╪═══════════════════════════════════════════╝
-       │                           │
-       │              ┌────────────┼──────────────────┬───────────────────┐
-       │              │            │                  │                   │
- ╔═════▼═════╗  ╔═════▼═════╗  ╔═══▼════════╗  ╔══════▼══════╗   ╔════════▼═══════╗
- ║ 本地磁盘FS║  ║ 虚拟FS    ║  ║ 网络FS     ║  ║ 用户态FS    ║   ║ 特殊文件       ║
- ║ ext4/xfs/ ║  ║ procfs    ║  ║ NFS(fs/nfs)║  ║ FUSE        ║   ║ 块: /dev/sdX   ║
- ║ btrfs…    ║  ║ sysfs     ║  ║ (v-node↔   ║  ║ (fs/fuse)   ║   ║ 字符: /dev/tty ║
- ║ (fs/ext4) ║  ║ cgroupfs  ║  ║  r-node)   ║  ║             ║   ║ (052/006 笔记) ║
- ╚═════╪═════╝  ╚═════╪═════╝  ╚══╪═════════╝  ╚═════════════╝   ╚════════╪═══════╝
-       │              │           │                                       │
-       │              │读=取内核状态/写=调内核参数 (README「万物皆文件」) │
-       │              │           │ RPC(8KB块/预读)──网络栈(fs/nfsd服务端)│
-       ▼              ▼           ▼                                       │
-╔═════════════════════════════════════════════════════╗                   │
-║ 页缓存 page cache(统一缓存;读写都经它,脏块30s回写)  ║◄─── address_space ║
-║  inode->i_mapping = struct address_space            ║   (008.地址空间)  ║
-║  filemap_read / readahead [mm/filemap.c]            ║                   │
-╚════════════════════════╪════════════════════════════╝                   │
-                         │ 未命中/回写 → 生成 bio(段/页/扇区描述)         │
-╔════════════════════════▼═════════════════════════╗                      │
-║ 通用块层 (block/)  submit_bio → blk_mq_submit_bio║◄────── 000.块设备    ║
-║  bio 合并/翻译: 扇区↔块↔缓冲↔页                  ║                      │
-╚════════════════════════╪═════════════════════════╝                      │
-╔════════════════════════▼═════════════════════════╗                      │
-║ I/O 调度器: mq-deadline(电梯+死线0.5s/5s) / kyber║◄─── 007.IO调度器     ║
-║        / bfq(按权重分带宽)  [block/mq-deadline.c]║   052/008 笔记       ║
-╚════════════════════════╪═════════════════════════╝                      │
-╔════════════════════════▼═════════════════════════╗                      │
-║ 块设备驱动 → 硬件                                ║                      │
-║  NVMe / SCSI / SD / DM(device-mapper,RAID/LVM)   ║                      │
-╚════════════════════════╪═════════════════════════╝                      │
-                         │ DMA(006.DMA 笔记: 总线地址/IOMMU)              │
-                    ┌────▼─────┐                                          │
-                    │ 磁盘/SSD │       崩溃一致性: 页缓存↔磁盘窗口 =      │
-                    └──────────┘      ext4+JBD2 日志(012/013 笔记)        │
+                      User process (task_struct -> files_struct)
+            fd---------------------------->│ open/read/write/ioctl/stat ... (syscalls)
+                                           │
+┌──────────────────────────────────────────┴──────────────────────────────────────────┐
+│  VFS, the virtual file system (fs/)                                              [1]│
+│    file (fd) --> dentry --> inode --> superblock                                    │
+│    |                        |                                                       │
+│    | struct file_operations | struct inode_operations / super_operations            │
+│    | (function pointers,    |   mount point: dentry -> vfsmount (mount table)       │
+│    |  one set per kind)     |                                                       │
+└────┬────────────────────────┬───────────────────────────────────────────────────────┘
+     │                        │
+     └──┬────────────────┬────┼───────────┬──────────────────┬───────────────────┐
+        │                │                │                  │                   │
+        │                │ [7]            │ [8]              │                   │
+        v                v                v                  v                   │
+┌───────┴───────┐ ┌──────┴──────┐ ┌───────┴───────┐ ┌────────┴────────┐ ┌────────┴────────┐
+│ Local disk FS │ │ Virtual FS  │ │ Network FS    │ │ User-space FS   │ │ Special files   │
+│ ext4/xfs/     │ │ procfs      │ │ NFS (fs/nfs)  │ │ FUSE (fs/fuse)  │ │ block: /dev/sdX │
+│ btrfs ...     │ │ sysfs       │ │ (v-node <->   │ │                 │ │ char:  /dev/tty │
+│ (fs/ext4)     │ │ cgroupfs    │ │  r-node)      │ │                 │ │                 │
+└───────┬───────┘ └──────┬──────┘ └───────┬───────┘ └────────┬────────┘ └────────┬────────┘
+        │                │                │                  │                   │
+        │                │                │                  │                   │
+        v                v                v                  v
+┌──────────────────────────────────────────────────┐                             │
+│ Page cache (unified cache; reads and writes      │                             │
+│ both pass through it; dirty blocks are written   │                             │
+│ back after 30s)                               [2]│<────────────────────────────│
+│   inode->i_mapping = struct address_space        │                             │
+│   filemap_read / readahead [mm/filemap.c]        │                             │
+└────────────────────────┬─────────────────────────┘                             │
+                         │ miss / writeback -> build a bio                       │
+                         │ (segment / page / sector descriptors)                 │
+┌──────────────────────────────────────────────────┐                             │
+│ Generic block layer (block/)                     │<────────────────────────────│
+│   submit_bio -> blk_mq_submit_bio             [3]│                             │
+│   bio merge / translation:                       │                             │
+│   sector <-> block <-> buffer <-> page           │                             │
+└────────────────────────┬─────────────────────────┘                             │
+                         │                                                       │
+┌──────────────────────────────────────────────────┐                             │
+│ I/O scheduler                                 [4]│<────────────────────────────│
+│   mq-deadline (elevator + deadline 0.5s / 5s)    │                             │
+│   / kyber / bfq (bandwidth by weight)            │                             │
+│   [block/mq-deadline.c]                          │                             │
+└────────────────────────┬─────────────────────────┘                             │
+                         │                                                       │
+┌──────────────────────────────────────────────────┐                             │
+│ Block device driver -> hardware                  │                             │
+│   NVMe / SCSI / SD / DM (device-mapper,          │                             │
+│   RAID, LVM)                                     │                             │
+└────────────────────────┬─────────────────────────┘                             │
+                         v DMA [5]                                               │
+                   ┌─────┴─────┐                                                 │
+                   │ Disk / SSD│<────────────────────────────────────────────────┘
+                   └───────────┘  crash consistency: the page cache <-> disk window =
+                                  ext4 + JBD2 journal  [6]
 ```
+
+> 图例速读(图中 `[n]` 对应下列各条;"本图位置"见下表):
+> - **[1] VFS**:`file (fd) → dentry → inode → superblock` 四对象(见 [002.虚拟文件系统](002.虚拟文件系统/README.md));方法表 `struct file_operations`(函数指针,每类一套)、`struct inode_operations`/`super_operations`;挂载点:dentry → vfsmount(mount 表)。
+> - **VFS 之下的五类文件系统**:本地磁盘 FS(ext4/xfs/btrfs,fs/ext4)、虚拟 FS(procfs/sysfs/cgroupfs)、网络 FS(NFS,fs/nfs,v-node ↔ r-node)、用户态 FS(FUSE,fs/fuse)、特殊文件(块设备 /dev/sdX、字符设备 /dev/tty;052/006 笔记)。
+> - **[7] 虚拟 FS**:读 = 取内核状态,写 = 调内核参数(见上文简介"万物皆文件")。
+> - **[8] 网络 FS**:走 RPC(8KB 块/预读)——网络栈(fs/nfsd 服务端),详见 [014.MOS5-NFS网络文件系统](014.MOS5-NFS网络文件系统.md)。
+> - **[2] 页缓存 page cache**:统一缓存,读写都经它,脏块 30 秒回写;`inode->i_mapping = struct address_space`,`filemap_read`/readahead [mm/filemap.c];与 [008.地址空间](008.地址空间/README.md) 互为表里。
+> - 页缓存未命中/回写 → 生成 bio(段/页/扇区描述),进入通用块层。
+> - **[3] 通用块层**(block/):`submit_bio → blk_mq_submit_bio`,bio 合并/翻译(扇区 ↔ 块 ↔ 缓冲 ↔ 页);见 [000.块设备的操作](../052.INPUT_OUTPUT/000.块设备/000.块设备的操作.md)。
+> - **[4] I/O 调度器**:mq-deadline(电梯 + 死线 0.5s/5s)/ kyber / bfq(按权重分带宽)[block/mq-deadline.c];见 052/008.IO调度器笔记。
+> - **块设备驱动 → 硬件**:NVMe / SCSI / SD / DM(device-mapper, RAID/LVM)。
+> - **[5] DMA**(006.DMA 笔记:总线地址/IOMMU)。
+> - **右侧竖线**:从"特殊文件"框引出,三支向左的箭头标出各层对应的实体/笔记——页缓存 ↔ address_space [2]、通用块层 ↔ 000.块设备 [3]、I/O 调度器 ↔ 007.IO调度器 [4];竖线末端指向磁盘,表示块设备文件 /dev/sdX 直通磁盘。
+> - **[6] 崩溃一致性**:页缓存 ↔ 磁盘窗口 = ext4 + JBD2 日志(012/013 笔记)。
 
 **与 Fig 10-22 的对应关系**:
 
