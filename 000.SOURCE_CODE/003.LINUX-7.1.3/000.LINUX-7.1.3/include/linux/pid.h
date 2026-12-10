@@ -11,7 +11,7 @@
 #include <linux/wait.h>
 
 /*
- * What is struct pid?
+ * What is struct pid? (什么是 struct pid？)
  *
  * A struct pid is the kernel's internal notion of a process identifier.
  * It refers to individual tasks, process groups, and sessions.  While
@@ -19,11 +19,18 @@
  * table, so it and then the processes that it refers to can be found
  * quickly from the numeric pid value.  The attached processes may be
  * quickly accessed by following pointers from struct pid.
+ * (struct pid 是内核中用来表示进程标识符的结构体。它可以指代单个任务、
+ * 进程组和会话。只要还有进程与它关联，struct pid 就会保留在哈希表中，
+ * 因此可以根据 PID 数值快速找到 struct pid，再通过其中的指针快速访问
+ * 与它关联的进程。)
  *
  * Storing pid_t values in the kernel and referring to them later has a
  * problem.  The process originally with that pid may have exited and the
  * pid allocator wrapped, and another process could have come along
  * and been assigned that pid.
+ * (在内核中保存 pid_t 值供以后使用会有一个问题：原先使用该 PID 的
+ * 进程可能已经退出，而 PID 分配器在分配到上限后会从头继续分配，
+ * 该 PID 可能已经分配给了另一个进程。)
  *
  * Referring to user space processes by holding a reference to struct
  * task_struct has a problem.  When the user space process exits
@@ -31,12 +38,21 @@
  * stack consumes around 10K of low kernel memory.  More precisely
  * this is THREAD_SIZE + sizeof(struct task_struct).  By comparison
  * a struct pid is about 64 bytes.
+ * (通过持有 struct task_struct 的引用来指代用户空间进程也有一个
+ * 问题：进程退出后，已经用不到的 task_struct 仍会被保留。一个
+ * task_struct 加上内核栈约占用 10 KB 的内核低端内存，准确大小为
+ * THREAD_SIZE + sizeof(struct task_struct)。相比之下，一个
+ * struct pid 约占 64 字节。)
  *
  * Holding a reference to struct pid solves both of these problems.
  * It is small so holding a reference does not consume a lot of
  * resources, and since a new struct pid is allocated when the numeric pid
  * value is reused (when pids wrap around) we don't mistakenly refer to new
  * processes.
+ * (持有 struct pid 的引用可以解决这两个问题。struct pid 体积小，
+ * 保留它的引用只需占用少量资源。当 PID 分配器从头继续分配并重用某个
+ * PID 数值时，内核会分配新的 struct pid，因此旧引用不会误指向
+ * 新进程。)
  */
 
 
@@ -44,6 +60,9 @@
  * struct upid is used to get the id of the struct pid, as it is
  * seen in particular namespace. Later the struct pid is found with
  * find_pid_ns() using the int nr and struct pid_namespace *ns.
+ * (struct upid 用于获取 struct pid 在特定 PID 命名空间中的编号。
+ * 之后，可以把编号 int nr 和命名空间指针 struct pid_namespace *ns
+ * 传给 find_pid_ns()，查找对应的 struct pid。)
  */
 
 #define RESERVED_PIDS 300

@@ -23,6 +23,9 @@ struct fs_pin;
 #define MEMFD_NOEXEC_SCOPE_NOEXEC_ENFORCED	2 /* same as 1, except MFD_EXEC rejected */
 #endif
 
+/**
+ * pid 命名空间
+ */
 struct pid_namespace {
 	struct idr idr;
 	struct rcu_head rcu;
@@ -34,8 +37,17 @@ struct pid_namespace {
 	struct ctl_table_set	set;
 	struct ctl_table_header *sysctls;
 #endif
+    /**
+	 * child_reaper 指向的进程发挥的作用相当于全局的init进程。
+	 * -> init 目的之一是对孤儿进程调用wait4,child_reaper指向的进程也必须完成该工作
+	 * --> chile_reaper 指向的进程就是该命名空间局部的init变体
+	 * 
+	 */
 	struct task_struct *child_reaper;
 	struct kmem_cache *pid_cachep;
+	/**
+	 * level 表示当前 pid_namespace 的层级深度，根命名空间的 level 为 0，子命名空间的 level 为 1，以此类推。
+	 */
 	unsigned int level;
 	int pid_max;
 	struct pid_namespace *parent;
@@ -48,6 +60,12 @@ struct pid_namespace {
 	struct ns_common ns;
 	struct work_struct	work;
 } __randomize_layout;
+
+/**
+ * __randomize_layout：结构体布局随机化
+ * -> 它指示编译器（通过 GCC 或 Clang 的插件）在编译时，随机化该结构体内部成员的内存排列顺序。这样，每次重新编译内核，pid_namespace 中各个成员的偏移地址都可能不同,防攻击
+ */
+
 
 extern struct pid_namespace init_pid_ns;
 
