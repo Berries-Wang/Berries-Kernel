@@ -39,8 +39,7 @@ struct pid_namespace {
 #endif
     /**
 	 * child_reaper 指向的进程发挥的作用相当于全局的init进程。
-	 * -> init 目的之一是对孤儿进程调用wait4,child_reaper指向的进程也必须完成该工作
-	 * --> chile_reaper 指向的进程就是该命名空间局部的init变体
+	 * -> init 目的之一是对孤儿进程调用wait4,child_reaper指向的进程也必须完成该工作(范围是「该命名空间内」)
 	 * 
 	 */
 	struct task_struct *child_reaper;
