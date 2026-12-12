@@ -243,6 +243,8 @@ struct sk_filter;
 
 /**
   *	struct sock - network layer representation of sockets
+  * (通用套接字层,最基础,与协议无关的表示)
+  * 
   *	@__sk_common: shared layout with inet_timewait_sock
   *	@sk_shutdown: mask of %SEND_SHUTDOWN and/or %RCV_SHUTDOWN
   *	@sk_userlocks: %SO_SNDBUF and %SO_RCVBUF settings

@@ -195,23 +195,25 @@ struct ip_mc_socklist;
 struct ipv6_pinfo;
 struct rtable;
 
-/** struct inet_sock - representation of INET sockets
+/** struct inet_sock - representation of INET sockets(INET socket 的表示方式)
+ * (在struct sock 的基础上，加入了 IPv4/IPv6 协议族共用的地址和端口相关信息，
+ * 例如源/目的 IP、源/目的端口、TTL 值、组播配置等,它的存在是为了让 IPv4 和 IPv6 共享这一层逻辑，而不必在 TCP 或 UDP 中重复定义)
  *
- * @sk - ancestor class
+ * @sk - ancestor class (祖先类)
  * @pinet6 - pointer to IPv6 control block
  * @inet_daddr - Foreign IPv4 addr
  * @inet_rcv_saddr - Bound local IPv4 addr
  * @inet_dport - Destination port
- * @inet_num - Local port
- * @inet_flags - various atomic flags
- * @inet_saddr - Sending source
- * @uc_ttl - Unicast TTL
- * @inet_sport - Source port
+ * @inet_num - Local port   , 本地端口,主机字节序;
+ * @inet_flags - various atomic flags(各种原子标志)
+ * @inet_saddr - Sending source(发送源)
+ * @uc_ttl - Unicast TTL (单播 TTL)
+ * @inet_sport - Source port   , 源端口,网络字节序;
  * @inet_id - ID counter for DF pkts
  * @tos - TOS
- * @mc_ttl - Multicasting TTL
- * @uc_index - Unicast outgoing device index
- * @mc_index - Multicast device index
+ * @mc_ttl - Multicasting TTL (组播 TTL)
+ * @uc_index - Unicast outgoing device index(单播出站设备索引)
+ * @mc_index - Multicast device index(组播设备索引)
  * @mc_list - Group array
  * @cork - info to build ip hdr on each ip frag while socket is corked
  */

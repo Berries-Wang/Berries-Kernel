@@ -194,13 +194,46 @@ static inline bool tcp_rsk_used_ao(const struct request_sock *req)
 
 #define TCP_RMEM_TO_WIN_SCALE 8
 
+/**
+ * TCP 连接的核心数据结构
+ * (在 inet_connection_sock（介于 inet_sock 和 tcp_sock 之间，提供面向连接协议的通用机制）之上，专门存放 TCP 协议独有的状态)
+ * 
+ * 结构体继承:
+ * struct tcp_sock                          【TCP 协议层】
+ *  │  协议：TCP
+ *  │  职责：TCP 独有状态——序列号、窗口、拥塞控制、RTT、SACK
+ *  │
+ *  └─ struct inet_connection_sock inet_conn   （第一个成员，偏移 0）
+ *      │  【面向连接传输层通用层】
+ *      │  协议：TCP、DCCP（共享重传、RTO、accept 队列等机制）
+ *      │  职责：重传、RTO、PMTU、accept 队列、延迟 ACK
+ *      │
+ *      └─ struct inet_sock icsk_inet          （第一个成员，偏移 0）
+ *          │  【INET 地址层】
+ *          │  协议：IPv4 / IPv6（地址族），服务于 TCP、UDP、DCCP、RAW 等
+ *          │  职责：IP 地址、端口、TTL、TOS、组播、出站设备
+ *          │
+ *          └─ struct sock sk                  （第一个成员，偏移 0）
+ *              │  【通用套接字层】
+ *              │  协议：协议无关（通过 sk_protocol / sk_prot 指向具体协议）
+ *              │  职责：锁、缓冲区、收发队列、回调、套接字类型
+ *              │
+ *              └─ struct sock_common __sk_common   （第一个成员，偏移 0）
+ *                    【查找/解复用头部】
+ *                    协议：通过 skc_prot 指向所属协议的处理函数
+ *                    职责：地址端口对、协议族、状态、协议指针、引用计数
+ */
 struct tcp_sock {
 	/* Cacheline organization can be found documented in
 	 * Documentation/networking/net_cachelines/tcp_sock.rst.
 	 * Please update the document when adding new fields.
 	 */
 
-	/* inet_connection_sock has to be the first member of tcp_sock */
+	/** 
+	 * inet_connection_sock has to be the first member of tcp_sock
+	 * (inet_connection_sock 必须是 tcp_sock 的第一个成员)
+	 * -> 为什么必须第一个成员? 结构体继承
+	 *  */
 	struct inet_connection_sock	inet_conn;
 
 	/* TX read-mostly hotpath cache lines */

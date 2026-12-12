@@ -254,7 +254,7 @@ struct in_pktinfo {
 };
 #endif
 
-/* Structure describing an Internet (IP) socket address. */
+/* Structure describing an Internet (IP) socket address. (描述 Internet（IP）套接字地址的结构体)*/
 #if  __UAPI_DEF_SOCKADDR_IN
 #define __SOCK_SIZE__	16		/* sizeof(struct sockaddr)	*/
 struct sockaddr_in {

@@ -205,9 +205,10 @@ int tcp_twsk_unique(struct sock *sk, struct sock *sktw, void *twp)
 static int tcp_v4_pre_connect(struct sock *sk, struct sockaddr_unsized *uaddr,
 			      int addr_len)
 {
-	/* This check is replicated from tcp_v4_connect() and intended to
+	/** This check is replicated from tcp_v4_connect() and intended to
 	 * prevent BPF program called below from accessing bytes that are out
 	 * of the bound specified by user in addr_len.
+	 * (这段检查是从 tcp_v4_connect() 复制过来的，目的是防止下面调用的 BPF 程序访问超出用户在 addr_len 中指定范围的字节。)
 	 */
 	if (addr_len < sizeof(struct sockaddr_in))
 		return -EINVAL;
@@ -217,7 +218,13 @@ static int tcp_v4_pre_connect(struct sock *sk, struct sockaddr_unsized *uaddr,
 	return BPF_CGROUP_RUN_PROG_INET4_CONNECT(sk, uaddr, &addr_len);
 }
 
-/* This will initiate an outgoing connection. */
+/**
+ * This will initiate an outgoing connection. 
+ *
+ * @param sk  
+ * @param uaddr  
+ * @param addr_len  
+ **/
 int tcp_v4_connect(struct sock *sk, struct sockaddr_unsized *uaddr, int addr_len)
 {
 	struct sockaddr_in *usin = (struct sockaddr_in *)uaddr;
