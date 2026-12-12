@@ -70,12 +70,26 @@
 struct pidfs_attr;
 
 struct upid {
+	/**
+	 * nr表示ID的数值
+	 */
 	int nr;
+	/**
+	 * ns是指向该ID所属的命名空间的指针
+	 */
 	struct pid_namespace *ns;
 };
 
+
 struct pid {
+	/**
+     * 多个进程可能共用一个struct pid;
+     * 共用: 可能是因为它们属于同一个进程组、会话，或者是同一个线程组的不同线程。
+     */
 	refcount_t count;
+	/**
+	 * 初始命名空间的level为0，该命名空间的子空间level为1，下一层的子空间level为2，依次递推。
+	 */
 	unsigned int level;
 	spinlock_t lock;
 	struct {
@@ -84,7 +98,10 @@ struct pid {
 		struct dentry *stashed;
 		struct pidfs_attr *attr;
 	};
-	/* lists of tasks that use this pid */
+	/** 
+	 * lists of tasks that use this pid
+	 * (每一项都是散列表头)
+	 *  */
 	struct hlist_head tasks[PIDTYPE_MAX];
 	struct hlist_head inodes;
 	/* wait queue for pidfd notifications */

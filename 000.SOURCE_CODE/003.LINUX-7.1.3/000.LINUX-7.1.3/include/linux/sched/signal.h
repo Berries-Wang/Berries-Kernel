@@ -84,12 +84,15 @@ struct core_state {
 	struct completion startup;
 };
 
-/*
+/**
  * NOTE! "signal_struct" does not have its own
  * locking, because a shared signal_struct always
  * implies a shared sighand_struct, so locking
  * sighand_struct is always a proper superset of
  * the locking of signal_struct.
+ * (signal_struct 自己不装锁，因为它和 sighand_struct 永远是一起被共享的。既然共享范围一样，锁住 sighand_struct 就等于把 signal_struct 也保护住了。)
+ * 
+ * 同一个线程组里的所有线程共享同一个 struct signal_struct，所以这些 PID 统一存放在 signal_struct 里
  */
 struct signal_struct {
 	refcount_t		sigcnt;
