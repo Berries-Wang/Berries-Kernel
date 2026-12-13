@@ -255,7 +255,7 @@ static int tcp_v4_pre_connect(struct sock *sk, struct sockaddr_unsized *uaddr,
  * @param uaddr  
  * @param addr_len  
  **/
-__attribute__((optimize("O0")))  int tcp_v4_connect(struct sock *sk, struct sockaddr_unsized *uaddr, int addr_len)
+__attribute__((optimize("O0"))) int tcp_v4_connect(struct sock *sk, struct sockaddr_unsized *uaddr, int addr_len)
 {
 	struct sockaddr_in *usin = (struct sockaddr_in *)uaddr;
 	struct inet_timewait_death_row *tcp_death_row;
@@ -369,12 +369,18 @@ __attribute__((optimize("O0")))  int tcp_v4_connect(struct sock *sk, struct sock
 
 	if (likely(!tp->repair)) {
 		union tcp_seq_and_ts_off st;
-
+        
+		/**
+		 * 基于四元组+时钟+密钥生成ISN
+		 */
 		st = secure_tcp_seq_and_ts_off(net,
 					       inet->inet_saddr,
 					       inet->inet_daddr,
 					       inet->inet_sport,
 					       usin->sin_port);
+		/**
+		 *  tp->write_seq = ISS (Initial Send Sequence number，即 TCP 连接的初始发送序列号)
+		 */
 		if (!tp->write_seq)
 			WRITE_ONCE(tp->write_seq, st.seq);
 		WRITE_ONCE(tp->tsoffset, st.ts_off);

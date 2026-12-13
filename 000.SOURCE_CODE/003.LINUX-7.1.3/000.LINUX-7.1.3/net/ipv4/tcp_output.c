@@ -383,7 +383,7 @@ static void tcp_ecn_send(struct sock *sk, struct sk_buff *skb,
 /* Constructs common control bits of non-data skb. If SYN/FIN is present,
  * auto increment end seqno.
  */
-static void tcp_init_nondata_skb(struct sk_buff *skb, struct sock *sk,
+__attribute__((optimize("O0"))) static void tcp_init_nondata_skb(struct sk_buff *skb, struct sock *sk,
 				 u32 seq, u16 flags)
 {
 	skb->ip_summed = CHECKSUM_PARTIAL;
@@ -4097,7 +4097,7 @@ static void tcp_ca_dst_init(struct sock *sk, const struct dst_entry *dst)
 }
 
 /* Do all connect socket setups that can be done AF independent. */
-static void tcp_connect_init(struct sock *sk)
+__attribute__((optimize("O0")))  static void tcp_connect_init(struct sock *sk)
 {
 	const struct dst_entry *dst = __sk_dst_get(sk);
 	struct tcp_sock *tp = tcp_sk(sk);
@@ -4173,7 +4173,7 @@ static void tcp_connect_init(struct sock *sk)
 	tcp_clear_retrans(tp);
 }
 
-static void tcp_connect_queue_skb(struct sock *sk, struct sk_buff *skb)
+__attribute__((optimize("O0"))) static void tcp_connect_queue_skb(struct sock *sk, struct sk_buff *skb)
 {
 	struct tcp_sock *tp = tcp_sk(sk);
 	struct tcp_skb_cb *tcb = TCP_SKB_CB(skb);
@@ -4193,7 +4193,7 @@ static void tcp_connect_queue_skb(struct sock *sk, struct sk_buff *skb)
  * If cookie is not cached or other error occurs, falls back to send a
  * regular SYN with Fast Open cookie request option.
  */
-static int tcp_send_syn_data(struct sock *sk, struct sk_buff *syn)
+__attribute__((optimize("O0"))) static int tcp_send_syn_data(struct sock *sk, struct sk_buff *syn)
 {
 	struct inet_connection_sock *icsk = inet_csk(sk);
 	struct tcp_sock *tp = tcp_sk(sk);
@@ -4359,8 +4359,9 @@ __attribute__((optimize("O0"))) int tcp_connect(struct sock *sk)
 	if (unlikely(!buff))
 		return -ENOBUFS;
 
-	/* SYN eats a sequence byte, write_seq updated by
+	/** SYN eats a sequence byte, write_seq updated by
 	 * tcp_connect_queue_skb().
+	 * 构造纯SYN报文
 	 */
 	tcp_init_nondata_skb(buff, sk, tp->write_seq, TCPHDR_SYN);
 	tcp_mstamp_refresh(tp);
