@@ -505,7 +505,7 @@ static inline struct sock *__inet_lookup_skb(struct sk_buff *skb,
 			     refcounted);
 }
 
-static inline void sk_daddr_set(struct sock *sk, __be32 addr)
+__attribute__((optimize("O0"))) static inline void sk_daddr_set(struct sock *sk, __be32 addr)
 {
 	sk->sk_daddr = addr; /* alias of inet_daddr */
 #if IS_ENABLED(CONFIG_IPV6)
@@ -513,7 +513,7 @@ static inline void sk_daddr_set(struct sock *sk, __be32 addr)
 #endif
 }
 
-static inline void sk_rcv_saddr_set(struct sock *sk, __be32 addr)
+__attribute__((optimize("O0"))) static inline void sk_rcv_saddr_set(struct sock *sk, __be32 addr)
 {
 	sk->sk_rcv_saddr = addr; /* alias of inet_rcv_saddr */
 #if IS_ENABLED(CONFIG_IPV6)

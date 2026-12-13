@@ -33,6 +33,17 @@ typedef unsigned __int128 __u128 __attribute__((aligned(16)));
 /* The kernel doesn't use this legacy form, but user space does */
 #define __bitwise__ __bitwise
 
+/**
+ * le: 小端序（little-endian）
+ * be: 大端序（big-endian）
+ * __bitwise 是一个只给 sparse 静态检查工具看的类型属性。它把 __le16、__be16、__sum16 等标记成互不兼容的独立类型，防止不同字节序的值被混用。对真正的编译器（GCC/Clang）它什么都不做。
+ * 防得是什么？
+ * __le16 le;        // 一个"小端"16 位值，如磁盘/网络格式里的字段
+ * __u16 val = 100;  // CPU 本地值
+ * 
+ * le = val;                // sparse 报警：本地值被直接当成小端值
+ * le = cpu_to_le16(val);   // 正确
+ */
 typedef __u16 __bitwise __le16;
 typedef __u16 __bitwise __be16;
 typedef __u32 __bitwise __le32;

@@ -29,7 +29,11 @@ struct ping_group_range {
 };
 
 struct inet_hashinfo;
-
+/**
+ * 处理 TCP TIME_WAIT 状态套接字
+ * 
+ * @param sysctl_max_tw_buckets - 最大 TIME_WAIT 套接字数量(当系统中处于 TIME_WAIT 状态的套接字数量达到这个上限时，内核会采取更激进的策略（如提前回收）来防止资源耗尽)
+ */
 struct inet_timewait_death_row {
 	refcount_t		tw_refcount;
 

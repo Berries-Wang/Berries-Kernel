@@ -1015,12 +1015,12 @@ static int __inet_bhash2_update_saddr(struct sock *sk, void *saddr, int family, 
 	return 0;
 }
 
-int inet_bhash2_update_saddr(struct sock *sk, void *saddr, int family)
+__attribute__((optimize("O0"))) int inet_bhash2_update_saddr(struct sock *sk, void *saddr, int family)
 {
 	return __inet_bhash2_update_saddr(sk, saddr, family, false);
 }
 
-void inet_bhash2_reset_saddr(struct sock *sk)
+__attribute__((optimize("O0"))) void inet_bhash2_reset_saddr(struct sock *sk)
 {
 	if (!(sk->sk_userlocks & SOCK_BINDADDR_LOCK))
 		__inet_bhash2_update_saddr(sk, NULL, 0, true);
@@ -1253,10 +1253,11 @@ error:
 	return -ENOMEM;
 }
 
-/*
+/**
  * Bind a port for a connect operation and hash it.
+ * (选的是本地源端口；插入的是 TCP 的 ehash（非监听 socket 哈希表），作用是让收到的包能按四元组找回 socket)
  */
-int inet_hash_connect(struct inet_timewait_death_row *death_row,
+__attribute__((optimize("O0"))) int inet_hash_connect(struct inet_timewait_death_row *death_row,
 		      struct sock *sk)
 {
 	const struct inet_sock *inet = inet_sk(sk);

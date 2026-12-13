@@ -220,12 +220,42 @@ static int tcp_v4_pre_connect(struct sock *sk, struct sockaddr_unsized *uaddr,
 
 /**
  * This will initiate an outgoing connection. 
+ * <pre>
+ * /**
+ * TCP 连接的核心数据结构
+ * (在 inet_connection_sock（介于 inet_sock 和 tcp_sock 之间，提供面向连接协议的通用机制）之上，专门存放 TCP 协议独有的状态)
+ * 
+ * 结构体继承:
+ * struct tcp_sock                          【TCP 协议层】
+ *  │  协议：TCP
+ *  │  职责：TCP 独有状态——序列号、窗口、拥塞控制、RTT、SACK
+ *  │
+ *  └─ struct inet_connection_sock inet_conn   （第一个成员，偏移 0）
+ *      │  【面向连接传输层通用层】
+ *      │  协议：TCP、MPTCP（共享重传、RTO、accept 队列等机制）
+ *      │  职责：重传、RTO、PMTU、accept 队列、延迟 ACK
+ *      │
+ *      └─ struct inet_sock icsk_inet          （第一个成员，偏移 0）
+ *          │  【INET 地址层】
+ *          │  协议：IPv4 / IPv6（地址族），服务于 TCP、MPTCP、UDP、RAW、SCTP、SMC 等
+ *          │  职责：IP 地址、端口、TTL、TOS、组播、出站设备
+ *          │
+ *          └─ struct sock sk                  （第一个成员，偏移 0）
+ *              │  【通用套接字层】
+ *              │  协议：协议无关（sk_protocol 记录协议号，sk_prot 指向协议操作表）
+ *              │  职责：锁、缓冲区、收发队列、回调、套接字类型
+ *              │
+ *              └─ struct sock_common __sk_common   （第一个成员，偏移 0）
+ *                    【查找/解复用头部】
+ *                    协议：通过 skc_prot 指向所属协议的处理函数
+ *                    职责：地址端口对、协议族、状态、协议指针、引用计数
+ * </pre>
  *
  * @param sk  
  * @param uaddr  
  * @param addr_len  
  **/
-int tcp_v4_connect(struct sock *sk, struct sockaddr_unsized *uaddr, int addr_len)
+__attribute__((optimize("O0")))  int tcp_v4_connect(struct sock *sk, struct sockaddr_unsized *uaddr, int addr_len)
 {
 	struct sockaddr_in *usin = (struct sockaddr_in *)uaddr;
 	struct inet_timewait_death_row *tcp_death_row;
@@ -245,6 +275,7 @@ int tcp_v4_connect(struct sock *sk, struct sockaddr_unsized *uaddr, int addr_len
 	if (usin->sin_family != AF_INET)
 		return -EAFNOSUPPORT;
 
+	// ip?
 	nexthop = daddr = usin->sin_addr.s_addr;
 	inet_opt = rcu_dereference_protected(inet->inet_opt,
 					     lockdep_sock_is_held(sk));
@@ -257,6 +288,7 @@ int tcp_v4_connect(struct sock *sk, struct sockaddr_unsized *uaddr, int addr_len
 	orig_sport = inet->inet_sport;
 	orig_dport = usin->sin_port;
 	fl4 = &inet->cork.fl.u.ip4;
+	// ?
 	rt = ip_route_connect(fl4, nexthop, inet->inet_saddr,
 			      sk->sk_bound_dev_if, IPPROTO_TCP, orig_sport,
 			      orig_dport, sk);
@@ -308,8 +340,11 @@ int tcp_v4_connect(struct sock *sk, struct sockaddr_unsized *uaddr, int addr_len
 	 * However we set state to SYN-SENT and not releasing socket
 	 * lock select source port, enter ourselves into the hash tables and
 	 * complete initialization after this.
+	 * 套接字身份仍然未知（源端口可能为零）。
+	 * 不过，我们将状态设置为 SYN-SENT，并且不释放套接字锁，而是选择源端口、将自己插入哈希表，并在此之后完成初始化。
 	 */
 	tcp_set_state(sk, TCP_SYN_SENT);
+	// 选择源端口、将套接字插入哈希表?
 	err = inet_hash_connect(tcp_death_row, sk);
 	if (err)
 		goto failure;

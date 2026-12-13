@@ -3652,7 +3652,7 @@ done:
 }
 
 /* Build a SYN and send it off. */
-int tcp_connect(struct sock *sk)
+__attribute__((optimize("O0"))) int tcp_connect(struct sock *sk)
 {
 	struct tcp_sock *tp = tcp_sk(sk);
 	struct sk_buff *buff;

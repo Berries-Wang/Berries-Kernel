@@ -205,17 +205,17 @@ static inline bool tcp_rsk_used_ao(const struct request_sock *req)
  *  │
  *  └─ struct inet_connection_sock inet_conn   （第一个成员，偏移 0）
  *      │  【面向连接传输层通用层】
- *      │  协议：TCP、DCCP（共享重传、RTO、accept 队列等机制）
+ *      │  协议：TCP、MPTCP（共享重传、RTO、accept 队列等机制）
  *      │  职责：重传、RTO、PMTU、accept 队列、延迟 ACK
  *      │
  *      └─ struct inet_sock icsk_inet          （第一个成员，偏移 0）
  *          │  【INET 地址层】
- *          │  协议：IPv4 / IPv6（地址族），服务于 TCP、UDP、DCCP、RAW 等
+ *          │  协议：IPv4 / IPv6（地址族），服务于 TCP、MPTCP、UDP、RAW、SCTP、SMC 等
  *          │  职责：IP 地址、端口、TTL、TOS、组播、出站设备
  *          │
  *          └─ struct sock sk                  （第一个成员，偏移 0）
  *              │  【通用套接字层】
- *              │  协议：协议无关（通过 sk_protocol / sk_prot 指向具体协议）
+ *              │  协议：协议无关（sk_protocol 记录协议号，sk_prot 指向协议操作表）
  *              │  职责：锁、缓冲区、收发队列、回调、套接字类型
  *              │
  *              └─ struct sock_common __sk_common   （第一个成员，偏移 0）
@@ -687,7 +687,7 @@ int tcp_sock_set_syncnt(struct sock *sk, int val);
 int tcp_sock_set_user_timeout(struct sock *sk, int val);
 int tcp_sock_set_maxseg(struct sock *sk, int val);
 
-static inline bool dst_tcp_usec_ts(const struct dst_entry *dst)
+__attribute__((optimize("O0"))) static inline bool dst_tcp_usec_ts(const struct dst_entry *dst)
 {
 	return dst_feature(dst, RTAX_FEATURE_TCP_USEC_TS);
 }

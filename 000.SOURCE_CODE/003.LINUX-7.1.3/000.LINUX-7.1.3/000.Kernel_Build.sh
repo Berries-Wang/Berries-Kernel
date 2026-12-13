@@ -17,9 +17,10 @@ export PATH=${PATH}:${TOOL_CHAIN_BIN}/bin
 make clean
 
 # 生成默认配置（基于 arm64 架构）
-make ARCH=arm64 CROSS_COMPILE=aarch64-none-linux-gnu-  defconfig
+#make ARCH=arm64 CROSS_COMPILE=aarch64-none-linux-gnu-  defconfig
+
 # 交互式菜单配置（可在此勾选/取消内核功能模块）
-make ARCH=arm64 CROSS_COMPILE=aarch64-none-linux-gnu-  menuconfig
+#make ARCH=arm64 CROSS_COMPILE=aarch64-none-linux-gnu-  menuconfig
 
 # 编译内核（-j8 表示 8 线程并行编译）
 # 如需保存预编译中间文件（.i 宏展开文件、.S 汇编文件），可取消下一行注释：

@@ -104,7 +104,7 @@ EXPORT_SYMBOL(secure_ipv6_port_ephemeral);
  * it would be easy enough to have the former function use siphash_4u32, passing
  * the arguments as separate u32.
  */
-union tcp_seq_and_ts_off
+__attribute__((optimize("O0"))) union tcp_seq_and_ts_off
 secure_tcp_seq_and_ts_off(const struct net *net, __be32 saddr, __be32 daddr,
 			  __be16 sport, __be16 dport)
 {

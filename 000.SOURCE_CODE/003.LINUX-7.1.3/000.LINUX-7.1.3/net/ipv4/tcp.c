@@ -2958,7 +2958,7 @@ int tcp_recvmsg(struct sock *sk, struct msghdr *msg, size_t len, int flags)
 	return ret;
 }
 
-void tcp_set_state(struct sock *sk, int state)
+__attribute__((optimize("O0"))) void tcp_set_state(struct sock *sk, int state)
 {
 	int oldstate = sk->sk_state;
 

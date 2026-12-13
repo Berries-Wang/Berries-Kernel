@@ -458,7 +458,7 @@ bool tcp_fastopen_cookie_check(struct sock *sk, u16 *mss,
  * Return value: return true if we want to defer until application writes data
  *               return false if we want to send out SYN immediately
  */
-bool tcp_fastopen_defer_connect(struct sock *sk, int *err)
+__attribute__((optimize("O0"))) bool tcp_fastopen_defer_connect(struct sock *sk, int *err)
 {
 	struct tcp_fastopen_cookie cookie = { .len = 0 };
 	struct tcp_sock *tp = tcp_sk(sk);

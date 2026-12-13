@@ -39,7 +39,7 @@ struct sockaddr {
 };
 
 /**
- * struct sockaddr_unsized - Unspecified size sockaddr for callbacks
+ * struct sockaddr_unsized - Unspecified size sockaddr for callbacks(用于回调场景的、长度未指定的 sockaddr)
  * @sa_family: Address family (AF_UNIX, AF_INET, AF_INET6, etc.)
  * @sa_data: Flexible array for address data
  *

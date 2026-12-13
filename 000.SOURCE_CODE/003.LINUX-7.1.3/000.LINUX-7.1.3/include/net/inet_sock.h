@@ -28,7 +28,7 @@
 
 #define IP_OPTIONS_DATA_FIXED_SIZE 40
 
-/** struct ip_options - IP Options
+/** struct ip_options - IP Options ( IPv4 报文头中可选的一段扩展字段)
  *
  * @faddr - Saved first hop address
  * @nexthop - Saved nexthop address in LSRR and SSRR

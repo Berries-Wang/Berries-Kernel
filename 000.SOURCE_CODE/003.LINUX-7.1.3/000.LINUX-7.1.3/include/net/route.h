@@ -54,6 +54,26 @@ struct ip_tunnel_info;
 struct fib_nh;
 struct fib_info;
 struct uncached_list;
+/**
+ * struct rtable - IPv4 路由条目（一次路由查找的结果）
+ *
+ * 挂在 skb 上跟着报文走；通用信息在 dst，其余字段是 IPv4 特有的补充信息。
+ *
+ * @dst: 通用路由信息（出口设备、输出函数、路由度量），偏移 0，可直接当 dst_entry 用
+ * @rt_genid: 创建时的路由表版本号；与当前值不一致说明路由表已变，本条目视为过期
+ * @rt_flags: 路由标志 RTCF_*（in_route.h），如 RTCF_LOCAL 本机地址、
+ *            RTCF_BROADCAST 广播、RTCF_MULTICAST 组播、RTCF_REDIRECTED 网关来自 ICMP 重定向
+ * @rt_type: 路由类型 RTN_*（rtnetlink.h），如 RTN_UNICAST 单播、RTN_LOCAL 本机
+ * @rt_is_input: 方向：1 = 输入路由（收到的报文），0 = 输出路由（本机发出）
+ * @rt_uses_gateway: 1 = 需要经过网关（下一跳不是目的主机本身）
+ * @rt_iif: 入口接口索引，0 表示未记录。inet_iif() 优先返回它，否则返回 skb->skb_iif。
+ *          本机发往本机时报文走 loopback，这里记的是报文原本要走的出口接口
+ * @rt_gw_family: 下一跳地址族：AF_INET / AF_INET6，0 表示未设置
+ * @rt_gw4: IPv4 下一跳地址，直连路由时等于目的地址；有无网关看 rt_uses_gateway
+ * @rt_gw6: IPv6 下一跳地址（IPv4 路由配 IPv6 网关时用）
+ * @rt_mtu_locked: rt_pmtu 已锁定，不再更新（学到的 PMTU 低于 ip_rt_min_pmtu 时置位）
+ * @rt_pmtu: 缓存的路径 MTU（PMTU），0 表示未设置；取报文 MTU 时优先使用
+ */
 struct rtable {
 	struct dst_entry	dst;
 
@@ -276,7 +296,7 @@ int fib_dump_info_fnhe(struct sk_buff *skb, struct netlink_callback *cb,
 		       u32 table_id, struct fib_info *fi,
 		       int *fa_index, int fa_start, unsigned int flags);
 
-static inline void ip_rt_put(struct rtable *rt)
+__attribute__((optimize("O0"))) static inline void ip_rt_put(struct rtable *rt)
 {
 	/* dst_release() accepts a NULL parameter.
 	 * We rely on dst being first structure in struct rtable
@@ -334,7 +354,12 @@ static inline void ip_route_connect_init(struct flowi4 *fl4, __be32 dst,
 			   src, dport, sport, sk_uid(sk));
 }
 
-static inline struct rtable *ip_route_connect(struct flowi4 *fl4, __be32 dst,
+/**
+ * ip_route_connect 解析出地址并拿到路由
+ * -> 源 IP 和目的 IP
+ * -> 路由条目 rt：返回最终用于发送数据包的 struct rtable，包含出接口、下一跳、MTU 等信息。
+ */
+__attribute__((optimize("O0"))) static inline struct rtable *ip_route_connect(struct flowi4 *fl4, __be32 dst,
 					      __be32 src, int oif, u8 protocol,
 					      __be16 sport, __be16 dport,
 					      const struct sock *sk)
@@ -355,7 +380,7 @@ static inline struct rtable *ip_route_connect(struct flowi4 *fl4, __be32 dst,
 	return ip_route_output_flow(net, fl4, sk);
 }
 
-static inline struct rtable *ip_route_newports(struct flowi4 *fl4, struct rtable *rt,
+__attribute__((optimize("O0"))) static inline struct rtable *ip_route_newports(struct flowi4 *fl4, struct rtable *rt,
 					       __be16 orig_sport, __be16 orig_dport,
 					       __be16 sport, __be16 dport,
 					       const struct sock *sk)

@@ -88,7 +88,7 @@ enum {
 /*
  * TCP general constants
  */
-#define TCP_MSS_DEFAULT		 536U	/* IPv4 (RFC1122, RFC2581) */
+#define TCP_MSS_DEFAULT		 536U	/* IPv4 (RFC1122, RFC2581) ->  IPv4 网络环境下，当 TCP 连接建立时双方没有通过 MSS（最大报文段长度）选项进行协商时，所必须采用的默认最大报文段长度*/
 #define TCP_MSS_DESIRED		1220U	/* IPv6 (tunneled), EDNS0 (RFC3226) */
 
 /* TCP socket options */
