@@ -108,50 +108,58 @@ typedef __u32 __bitwise __portpair;
 typedef __u64 __bitwise __addrpair;
 
 /**
- *	struct sock_common - minimal network layer representation of sockets
- *	@skc_daddr: Foreign IPv4 addr
- *	@skc_rcv_saddr: Bound local IPv4 addr
+ *	struct sock_common - minimal network layer representation of sockets (套接字在网络层的最小表示)
+ *	@skc_daddr: Foreign IPv4 addr (对端 IPv4 地址)
+ *	@skc_rcv_saddr: Bound local IPv4 addr (已绑定的本地 IPv4 地址)
  *	@skc_addrpair: 8-byte-aligned __u64 union of @skc_daddr & @skc_rcv_saddr
- *	@skc_hash: hash value used with various protocol lookup tables
- *	@skc_u16hashes: two u16 hash values used by UDP lookup tables
- *	@skc_dport: placeholder for inet_dport/tw_dport
- *	@skc_num: placeholder for inet_num/tw_num
- *	@skc_portpair: __u32 union of @skc_dport & @skc_num
- *	@skc_family: network address family
- *	@skc_state: Connection state
- *	@skc_reuse: %SO_REUSEADDR setting
- *	@skc_reuseport: %SO_REUSEPORT setting
- *	@skc_ipv6only: socket is IPV6 only
- *	@skc_net_refcnt: socket is using net ref counting
- *	@skc_bypass_prot_mem: bypass the per-protocol memory accounting for skb
- *	@skc_bound_dev_if: bound device index if != 0
- *	@skc_bind_node: bind hash linkage for various protocol lookup tables
- *	@skc_portaddr_node: second hash linkage for UDP
- *	@skc_prot: protocol handlers inside a network family
- *	@skc_net: reference to the network namespace of this socket
- *	@skc_v6_daddr: IPV6 destination address
- *	@skc_v6_rcv_saddr: IPV6 source address
- *	@skc_cookie: socket's cookie value
- *	@skc_node: main hash linkage for various protocol lookup tables
- *	@skc_nulls_node: main hash linkage for TCP
- *	@skc_tx_queue_mapping: tx queue number for this connection
- *	@skc_rx_queue_mapping: rx queue number for this connection
+ *		(8 字节对齐的 __u64 联合体，由 @skc_daddr 与 @skc_rcv_saddr 组成)
+ *	@skc_hash: hash value used with various protocol lookup tables (供各协议查找表使用的哈希值)
+ *	@skc_u16hashes: two u16 hash values used by UDP lookup tables (供 UDP 查找表使用的两个 u16 哈希值)
+ *	@skc_dport: placeholder for inet_dport/tw_dport (inet_dport/tw_dport 的占位符)
+ *	@skc_num: placeholder for inet_num/tw_num (inet_num/tw_num 的占位符)
+ *	@skc_portpair: __u32 union of @skc_dport & @skc_num (__u32 联合体，由 @skc_dport 与 @skc_num 组成)
+ *	@skc_family: network address family (网络地址族)
+ *	@skc_state: Connection state (连接状态)
+ *	@skc_reuse: %SO_REUSEADDR setting (%SO_REUSEADDR 设置)
+ *	@skc_reuseport: %SO_REUSEPORT setting (%SO_REUSEPORT 设置)
+ *	@skc_ipv6only: socket is IPV6 only (套接字仅使用 IPv6)
+ *	@skc_net_refcnt: socket is using net ref counting (套接字使用网络命名空间 (net) 的引用计数)
+ *	@skc_bypass_prot_mem: bypass the per-protocol memory accounting for skb (跳过针对 skb 的按协议内存记账)
+ *	@skc_bound_dev_if: bound device index if != 0 (若非 0，则为所绑定网络设备的接口索引)
+ *	@skc_bind_node: bind hash linkage for various protocol lookup tables (用于各协议查找表的绑定哈希链表节点)
+ *	@skc_portaddr_node: second hash linkage for UDP (UDP 的第二个哈希链表节点)
+ *	@skc_prot: protocol handlers inside a network family (所属网络地址族内的协议处理函数集)
+ *	@skc_net: reference to the network namespace of this socket (本套接字所属网络命名空间的引用)
+ *	@skc_v6_daddr: IPV6 destination address (IPv6 目的地址)
+ *	@skc_v6_rcv_saddr: IPV6 source address (IPv6 源地址)
+ *	@skc_cookie: socket's cookie value (套接字的 cookie 值)
+ *	@skc_node: main hash linkage for various protocol lookup tables (用于各协议查找表的主哈希链表节点)
+ *	@skc_nulls_node: main hash linkage for TCP (TCP 的主哈希链表节点)
+ *	@skc_tx_queue_mapping: tx queue number for this connection (本连接的发送队列编号)
+ *	@skc_rx_queue_mapping: rx queue number for this connection (本连接的接收队列编号)
  *	@skc_flags: place holder for sk_flags
  *		%SO_LINGER (l_onoff), %SO_BROADCAST, %SO_KEEPALIVE,
  *		%SO_OOBINLINE settings, %SO_TIMESTAMPING settings
+ *		(sk_flags 的占位符：%SO_LINGER (l_onoff)、%SO_BROADCAST、%SO_KEEPALIVE、
+ *		%SO_OOBINLINE 设置、%SO_TIMESTAMPING 设置)
  *	@skc_listener: connection request listener socket (aka rsk_listener)
  *		[union with @skc_flags]
+ *		(连接请求对应的监听套接字，又称 rsk_listener；与 @skc_flags 位于同一联合体)
  *	@skc_tw_dr: (aka tw_dr) ptr to &struct inet_timewait_death_row
  *		[union with @skc_flags]
- *	@skc_incoming_cpu: record/match cpu processing incoming packets
+ *		(又称 tw_dr，指向 struct inet_timewait_death_row 的指针；与 @skc_flags 位于同一联合体)
+ *	@skc_incoming_cpu: record/match cpu processing incoming packets (记录/匹配处理接收报文的 CPU)
  *	@skc_rcv_wnd: (aka rsk_rcv_wnd) TCP receive window size (possibly scaled)
  *		[union with @skc_incoming_cpu]
+ *		(又称 rsk_rcv_wnd，TCP 接收窗口大小（可能经过缩放）；与 @skc_incoming_cpu 位于同一联合体)
  *	@skc_tw_rcv_nxt: (aka tw_rcv_nxt) TCP window next expected seq number
  *		[union with @skc_incoming_cpu]
- *	@skc_refcnt: reference count
+ *		(又称 tw_rcv_nxt，TCP 窗口的下一个期望序列号；与 @skc_incoming_cpu 位于同一联合体)
+ *	@skc_refcnt: reference count (引用计数)
  *
  *	This is the minimal network layer representation of sockets, the header
  *	for struct sock and struct inet_timewait_sock.
+ *	(这是套接字在网络层的最小表示，是 struct sock 和 struct inet_timewait_sock 的公共头部)
  */
 struct sock_common {
 	union {
@@ -242,127 +250,136 @@ struct bpf_local_storage;
 struct sk_filter;
 
 /**
-  *	struct sock - network layer representation of sockets
+  *	struct sock - network layer representation of sockets (套接字在网络层的表示)
   * (通用套接字层,最基础,与协议无关的表示)
   * 
-  *	@__sk_common: shared layout with inet_timewait_sock
-  *	@sk_shutdown: mask of %SEND_SHUTDOWN and/or %RCV_SHUTDOWN
-  *	@sk_userlocks: %SO_SNDBUF and %SO_RCVBUF settings
-  *	@sk_lock:	synchronizer
-  *	@sk_kern_sock: True if sock is using kernel lock classes
-  *	@sk_rcvbuf: size of receive buffer in bytes
-  *	@sk_wq: sock wait queue and async head
-  *	@sk_rx_dst: receive input route used by early demux
-  *	@sk_rx_dst_ifindex: ifindex for @sk_rx_dst
-  *	@sk_rx_dst_cookie: cookie for @sk_rx_dst
-  *	@sk_dst_cache: destination cache
-  *	@sk_dst_pending_confirm: need to confirm neighbour
-  *	@sk_policy: flow policy
-  *	@psp_assoc: PSP association, if socket is PSP-secured
-  *	@sk_receive_queue: incoming packets
-  *	@sk_wmem_alloc: transmit queue bytes committed
-  *	@sk_tsq_flags: TCP Small Queues flags
-  *	@sk_write_queue: Packet sending queue
-  *	@sk_omem_alloc: "o" is "option" or "other"
-  *	@sk_wmem_queued: persistent queue size
-  *	@sk_forward_alloc: space allocated forward
-  *	@sk_reserved_mem: space reserved and non-reclaimable for the socket
-  *	@sk_napi_id: id of the last napi context to receive data for sk
-  *	@sk_ll_usec: usecs to busypoll when there is no data
-  *	@sk_allocation: allocation mode
-  *	@sk_pacing_rate: Pacing rate (if supported by transport/packet scheduler)
-  *	@sk_pacing_status: Pacing status (requested, handled by sch_fq)
-  *	@sk_max_pacing_rate: Maximum pacing rate (%SO_MAX_PACING_RATE)
-  *	@sk_sndbuf: size of send buffer in bytes
+  *	@__sk_common: shared layout with inet_timewait_sock (与 inet_timewait_sock 共享的布局)
+  *	@sk_shutdown: mask of %SEND_SHUTDOWN and/or %RCV_SHUTDOWN (%SEND_SHUTDOWN 和/或 %RCV_SHUTDOWN 的掩码)
+  *	@sk_userlocks: %SO_SNDBUF and %SO_RCVBUF settings (%SO_SNDBUF 和 %SO_RCVBUF 的设置)
+  *	@sk_lock:	synchronizer (同步器)
+  *	@sk_kern_sock: True if sock is using kernel lock classes (套接字使用内核锁类时为 True)
+  *	@sk_rcvbuf: size of receive buffer in bytes (接收缓冲区大小，单位字节)
+  *	@sk_wq: sock wait queue and async head (套接字等待队列和异步链表头)
+  *	@sk_rx_dst: receive input route used by early demux (供早期解复用 (early demux) 使用的接收路由)
+  *	@sk_rx_dst_ifindex: ifindex for @sk_rx_dst (@sk_rx_dst 对应的接口索引)
+  *	@sk_rx_dst_cookie: cookie for @sk_rx_dst (@sk_rx_dst 对应的 cookie)
+  *	@sk_dst_cache: destination cache (目的路由缓存)
+  *	@sk_dst_pending_confirm: need to confirm neighbour (需要确认邻居表项)
+  *	@sk_policy: flow policy (流策略)
+  *	@psp_assoc: PSP association, if socket is PSP-secured (PSP 关联，套接字受 PSP 保护时使用)
+  *	@sk_receive_queue: incoming packets (收到的报文)
+  *	@sk_wmem_alloc: transmit queue bytes committed (已提交到发送队列的字节数)
+  *	@sk_tsq_flags: TCP Small Queues flags (TCP Small Queues 的标志位)
+  *	@sk_write_queue: Packet sending queue (报文发送队列)
+  *	@sk_omem_alloc: "o" is "option" or "other" (“o”即 option（选项）或 other（其他）)
+  *	@sk_wmem_queued: persistent queue size (常驻队列大小)
+  *	@sk_forward_alloc: space allocated forward (预先分配的空间)
+  *	@sk_reserved_mem: space reserved and non-reclaimable for the socket (为套接字保留的、不可回收的空间)
+  *	@sk_napi_id: id of the last napi context to receive data for sk (最后一次为该 sk 接收数据的 NAPI 上下文的 id)
+  *	@sk_ll_usec: usecs to busypoll when there is no data (没有数据时用于忙轮询的时间，单位微秒)
+  *	@sk_allocation: allocation mode (内存分配模式)
+  *	@sk_pacing_rate: Pacing rate (if supported by transport/packet scheduler) (Pacing 速率（若传输层/包调度器支持）)
+  *	@sk_pacing_status: Pacing status (requested, handled by sch_fq) (Pacing 状态（已请求，或由 sch_fq 处理）)
+  *	@sk_max_pacing_rate: Maximum pacing rate (%SO_MAX_PACING_RATE) (最大 pacing 速率（%SO_MAX_PACING_RATE）)
+  *	@sk_sndbuf: size of send buffer in bytes (发送缓冲区大小，单位字节)
   *	@sk_no_check_tx: %SO_NO_CHECK setting, set checksum in TX packets
-  *	@sk_no_check_rx: allow zero checksum in RX packets
-  *	@sk_route_caps: route capabilities (e.g. %NETIF_F_TSO)
-  *	@sk_gso_disabled: if set, NETIF_F_GSO_MASK is forbidden.
-  *	@sk_gso_type: GSO type (e.g. %SKB_GSO_TCPV4)
-  *	@sk_gso_max_size: Maximum GSO segment size to build
-  *	@sk_gso_max_segs: Maximum number of GSO segments
-  *	@sk_pacing_shift: scaling factor for TCP Small Queues
-  *	@sk_lingertime: %SO_LINGER l_linger setting
-  *	@sk_backlog: always used with the per-socket spinlock held
-  *	@sk_callback_lock: used with the callbacks in the end of this struct
-  *	@sk_error_queue: rarely used
+  *		(%SO_NO_CHECK 设置，关系到发送报文中是否设置校验和)
+  *	@sk_no_check_rx: allow zero checksum in RX packets (允许接收报文使用零校验和)
+  *	@sk_route_caps: route capabilities (e.g. %NETIF_F_TSO) (路由能力（例如 %NETIF_F_TSO）)
+  *	@sk_gso_disabled: if set, NETIF_F_GSO_MASK is forbidden. (置位后禁止使用 NETIF_F_GSO_MASK)
+  *	@sk_gso_type: GSO type (e.g. %SKB_GSO_TCPV4) (GSO 类型（例如 %SKB_GSO_TCPV4）)
+  *	@sk_gso_max_size: Maximum GSO segment size to build (可构建的最大 GSO 段大小)
+  *	@sk_gso_max_segs: Maximum number of GSO segments (GSO 段的最大数量)
+  *	@sk_pacing_shift: scaling factor for TCP Small Queues (TCP Small Queues 的缩放因子)
+  *	@sk_lingertime: %SO_LINGER l_linger setting (%SO_LINGER 的 l_linger 设置)
+  *	@sk_backlog: always used with the per-socket spinlock held (始终在持有套接字自旋锁的情况下使用)
+  *	@sk_callback_lock: used with the callbacks in the end of this struct (与本结构体末尾的回调函数配合使用)
+  *	@sk_error_queue: rarely used (很少使用)
   *	@sk_prot_creator: sk_prot of original sock creator (see ipv6_setsockopt,
   *			  IPV6_ADDRFORM for instance)
-  *	@sk_err: last error
+  *		(创建该 sock 的原始 sk_prot（例如见 ipv6_setsockopt 的 IPV6_ADDRFORM）)
+  *	@sk_err: last error (最后一个错误)
   *	@sk_err_soft: errors that don't cause failure but are the cause of a
   *		      persistent failure not just 'timed out'
-  *	@sk_drops: raw/udp drops counter
-  *	@sk_drop_counters: optional pointer to numa_drop_counters
-  *	@sk_ack_backlog: current listen backlog
-  *	@sk_max_ack_backlog: listen backlog set in listen()
-  *	@sk_uid: user id of owner
-  *	@sk_ino: inode number (zero if orphaned)
-  *	@sk_prefer_busy_poll: prefer busypolling over softirq processing
-  *	@sk_busy_poll_budget: napi processing budget when busypolling
-  *	@sk_priority: %SO_PRIORITY setting
-  *	@sk_type: socket type (%SOCK_STREAM, etc)
-  *	@sk_protocol: which protocol this socket belongs in this network family
-  *	@sk_peer_lock: lock protecting @sk_peer_pid and @sk_peer_cred
-  *	@sk_peer_pid: &struct pid for this socket's peer
-  *	@sk_peer_cred: %SO_PEERCRED setting
-  *	@sk_rcvlowat: %SO_RCVLOWAT setting
-  *	@sk_rcvtimeo: %SO_RCVTIMEO setting
-  *	@sk_sndtimeo: %SO_SNDTIMEO setting
-  *	@sk_txhash: computed flow hash for use on transmit
-  *	@sk_txrehash: enable TX hash rethink
-  *	@sk_filter: socket filtering instructions
-  *	@sk_timer: sock cleanup timer
-  *	@tcp_retransmit_timer: tcp retransmit timer
-  *	@mptcp_retransmit_timer: mptcp retransmit timer
-  *	@sk_stamp: time stamp of last packet received
-  *	@sk_stamp_seq: lock for accessing sk_stamp on 32 bit architectures only
-  *	@sk_tsflags: SO_TIMESTAMPING flags
-  *	@sk_bpf_cb_flags: used in bpf_setsockopt()
+  *		(不会导致操作失败、但属于持续性失败原因的错误，而不只是“超时”)
+  *	@sk_drops: raw/udp drops counter (raw/udp 丢包计数器)
+  *	@sk_drop_counters: optional pointer to numa_drop_counters (指向 numa_drop_counters 的可选指针)
+  *	@sk_ack_backlog: current listen backlog (当前监听 backlog 数量)
+  *	@sk_max_ack_backlog: listen backlog set in listen() (listen() 中设置的监听 backlog 上限)
+  *	@sk_uid: user id of owner (属主的用户 ID)
+  *	@sk_ino: inode number (zero if orphaned) (inode 编号（若为孤儿套接字则为 0）)
+  *	@sk_prefer_busy_poll: prefer busypolling over softirq processing (优先使用忙轮询而非软中断处理)
+  *	@sk_busy_poll_budget: napi processing budget when busypolling (忙轮询时 NAPI 处理的预算)
+  *	@sk_priority: %SO_PRIORITY setting (%SO_PRIORITY 设置)
+  *	@sk_type: socket type (%SOCK_STREAM, etc) (套接字类型（%SOCK_STREAM 等）)
+  *	@sk_protocol: which protocol this socket belongs in this network family (本套接字在该网络地址族中所属的协议)
+  *	@sk_peer_lock: lock protecting @sk_peer_pid and @sk_peer_cred (保护 @sk_peer_pid 和 @sk_peer_cred 的锁)
+  *	@sk_peer_pid: &struct pid for this socket's peer (本套接字对端的 &struct pid)
+  *	@sk_peer_cred: %SO_PEERCRED setting (%SO_PEERCRED 设置)
+  *	@sk_rcvlowat: %SO_RCVLOWAT setting (%SO_RCVLOWAT 设置)
+  *	@sk_rcvtimeo: %SO_RCVTIMEO setting (%SO_RCVTIMEO 设置)
+  *	@sk_sndtimeo: %SO_SNDTIMEO setting (%SO_SNDTIMEO 设置)
+  *	@sk_txhash: computed flow hash for use on transmit (发送时使用的流哈希值)
+  *	@sk_txrehash: enable TX hash rethink (启用 TX 哈希的重新考虑)
+  *	@sk_filter: socket filtering instructions (套接字过滤指令)
+  *	@sk_timer: sock cleanup timer (套接字清理定时器)
+  *	@tcp_retransmit_timer: tcp retransmit timer (TCP 重传定时器)
+  *	@mptcp_retransmit_timer: mptcp retransmit timer (MPTCP 重传定时器)
+  *	@sk_stamp: time stamp of last packet received (最后一个收到报文的时间戳)
+  *	@sk_stamp_seq: lock for accessing sk_stamp on 32 bit architectures only (仅用于 32 位体系结构上访问 sk_stamp 的锁)
+  *	@sk_tsflags: SO_TIMESTAMPING flags (SO_TIMESTAMPING 标志)
+  *	@sk_bpf_cb_flags: used in bpf_setsockopt() (在 bpf_setsockopt() 中使用)
   *	@sk_use_task_frag: allow sk_page_frag() to use current->task_frag.
   *			   Sockets that can be used under memory reclaim should
   *			   set this to false.
+  *		(允许 sk_page_frag() 使用 current->task_frag。
+  *		可能在内存回收路径中使用的套接字应将其置为 false)
   *	@sk_bind_phc: SO_TIMESTAMPING bind PHC index of PTP virtual clock
   *	              for timestamping
-  *	@sk_tskey: counter to disambiguate concurrent tstamp requests
+  *		(SO_TIMESTAMPING：为打时间戳而绑定 PTP 虚拟时钟的 PHC 索引)
+  *	@sk_tskey: counter to disambiguate concurrent tstamp requests (用于区分并发时间戳请求的计数器)
   *	@sk_tx_queue_mapping_jiffies: time in jiffies of last @sk_tx_queue_mapping refresh.
-  *	@sk_zckey: counter to order MSG_ZEROCOPY notifications
-  *	@sk_socket: Identd and reporting IO signals
+  *		(上次刷新 @sk_tx_queue_mapping 的时间，单位 jiffies)
+  *	@sk_zckey: counter to order MSG_ZEROCOPY notifications (用于为 MSG_ZEROCOPY 通知排序的计数器)
+  *	@sk_socket: Identd and reporting IO signals (用于 Identd 和 IO 信号报告)
   *	@sk_user_data: RPC layer private data. Write-protected by @sk_callback_lock.
-  *	@sk_frag: cached page frag
-  *	@sk_peek_off: current peek_offset value
-  *	@sk_send_head: front of stuff to transmit
-  *	@tcp_rtx_queue: TCP re-transmit queue [union with @sk_send_head]
-  *	@sk_security: used by security modules
-  *	@sk_mark: generic packet mark
-  *	@sk_cgrp_data: cgroup data for this cgroup
-  *	@sk_memcg: this socket's memory cgroup association
-  *	@sk_write_pending: a write to stream socket waits to start
-  *	@sk_disconnects: number of disconnect operations performed on this sock
-  *	@sk_state_change: callback to indicate change in the state of the sock
-  *	@sk_data_ready: callback to indicate there is data to be processed
-  *	@sk_write_space: callback to indicate there is bf sending space available
-  *	@sk_error_report: callback to indicate errors (e.g. %MSG_ERRQUEUE)
-  *	@sk_backlog_rcv: callback to process the backlog
-  *	@sk_validate_xmit_skb: ptr to an optional validate function
-  *	@sk_destruct: called at sock freeing time, i.e. when all refcnt == 0
-  *	@sk_reuseport_cb: reuseport group container
-  *	@sk_bpf_storage: ptr to cache and control for bpf_sk_storage
-  *	@sk_rcu: used during RCU grace period
-  *	@sk_freeptr: used for SLAB_TYPESAFE_BY_RCU managed sockets
-  *	@sk_clockid: clockid used by time-based scheduling (SO_TXTIME)
-  *	@sk_txtime_deadline_mode: set deadline mode for SO_TXTIME
-  *	@sk_txtime_report_errors: set report errors mode for SO_TXTIME
-  *	@sk_txtime_unused: unused txtime flags
-  *	@sk_scm_recv_flags: all flags used by scm_recv()
-  *	@sk_scm_credentials: flagged by SO_PASSCRED to recv SCM_CREDENTIALS
-  *	@sk_scm_security: flagged by SO_PASSSEC to recv SCM_SECURITY
-  *	@sk_scm_pidfd: flagged by SO_PASSPIDFD to recv SCM_PIDFD
-  *	@sk_scm_rights: flagged by SO_PASSRIGHTS to recv SCM_RIGHTS
-  *	@sk_scm_unused: unused flags for scm_recv()
-  *	@ns_tracker: tracker for netns reference
-  *	@sk_user_frags: xarray of pages the user is holding a reference on.
+  *		(RPC 层的私有数据。写操作由 @sk_callback_lock 保护)
+  *	@sk_frag: cached page frag (缓存的页片段)
+  *	@sk_peek_off: current peek_offset value (当前的 peek_offset 值)
+  *	@sk_send_head: front of stuff to transmit (待发送数据的队首)
+  *	@tcp_rtx_queue: TCP re-transmit queue [union with @sk_send_head] (TCP 重传队列 [与 @sk_send_head 位于同一联合体])
+  *	@sk_security: used by security modules (供安全模块使用)
+  *	@sk_mark: generic packet mark (通用的报文标记)
+  *	@sk_cgrp_data: cgroup data for this cgroup (本 cgroup 的 cgroup 数据)
+  *	@sk_memcg: this socket's memory cgroup association (本套接字关联的内存 cgroup)
+  *	@sk_write_pending: a write to stream socket waits to start (对流式套接字的写操作正等待开始)
+  *	@sk_disconnects: number of disconnect operations performed on this sock (对该 sock 执行过的断开连接操作次数)
+  *	@sk_state_change: callback to indicate change in the state of the sock (指示套接字状态变化的回调函数)
+  *	@sk_data_ready: callback to indicate there is data to be processed (指示有数据待处理的回调函数)
+  *	@sk_write_space: callback to indicate there is bf sending space available (指示有发送空间可用的回调函数)
+  *	@sk_error_report: callback to indicate errors (e.g. %MSG_ERRQUEUE) (指示错误的回调函数（例如 %MSG_ERRQUEUE）)
+  *	@sk_backlog_rcv: callback to process the backlog (处理 backlog 的回调函数)
+  *	@sk_validate_xmit_skb: ptr to an optional validate function (指向可选校验函数的指针)
+  *	@sk_destruct: called at sock freeing time, i.e. when all refcnt == 0 (在释放套接字时调用，即所有引用计数为 0 时)
+  *	@sk_reuseport_cb: reuseport group container (reuseport 组的容器)
+  *	@sk_bpf_storage: ptr to cache and control for bpf_sk_storage (指向 bpf_sk_storage 的缓存与控制结构的指针)
+  *	@sk_rcu: used during RCU grace period (在 RCU 宽限期内使用)
+  *	@sk_freeptr: used for SLAB_TYPESAFE_BY_RCU managed sockets (用于由 SLAB_TYPESAFE_BY_RCU 管理的套接字)
+  *	@sk_clockid: clockid used by time-based scheduling (SO_TXTIME) (基于时间的调度所使用的时钟 id（SO_TXTIME）)
+  *	@sk_txtime_deadline_mode: set deadline mode for SO_TXTIME (为 SO_TXTIME 设置 deadline 模式)
+  *	@sk_txtime_report_errors: set report errors mode for SO_TXTIME (为 SO_TXTIME 设置错误上报模式)
+  *	@sk_txtime_unused: unused txtime flags (未使用的 txtime 标志)
+  *	@sk_scm_recv_flags: all flags used by scm_recv() (scm_recv() 使用的所有标志)
+  *	@sk_scm_credentials: flagged by SO_PASSCRED to recv SCM_CREDENTIALS (由 SO_PASSCRED 置位，用于接收 SCM_CREDENTIALS)
+  *	@sk_scm_security: flagged by SO_PASSSEC to recv SCM_SECURITY (由 SO_PASSSEC 置位，用于接收 SCM_SECURITY)
+  *	@sk_scm_pidfd: flagged by SO_PASSPIDFD to recv SCM_PIDFD (由 SO_PASSPIDFD 置位，用于接收 SCM_PIDFD)
+  *	@sk_scm_rights: flagged by SO_PASSRIGHTS to recv SCM_RIGHTS (由 SO_PASSRIGHTS 置位，用于接收 SCM_RIGHTS)
+  *	@sk_scm_unused: unused flags for scm_recv() (scm_recv() 未使用的标志)
+  *	@ns_tracker: tracker for netns reference (网络命名空间引用的跟踪器)
+  *	@sk_user_frags: xarray of pages the user is holding a reference on. (用户正持有引用的页所组成的 xarray)
   *	@sk_owner: reference to the real owner of the socket that calls
   *		   sock_lock_init_class_and_name().
+  *		(指向调用 sock_lock_init_class_and_name() 的套接字真正属主的引用)
   */
 struct sock {
 	/*

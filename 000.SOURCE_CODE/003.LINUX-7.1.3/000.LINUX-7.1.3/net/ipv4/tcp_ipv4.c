@@ -275,7 +275,7 @@ __attribute__((optimize("O0")))  int tcp_v4_connect(struct sock *sk, struct sock
 	if (usin->sin_family != AF_INET)
 		return -EAFNOSUPPORT;
 
-	// ip?
+	// ip? 目的IP
 	nexthop = daddr = usin->sin_addr.s_addr;
 	inet_opt = rcu_dereference_protected(inet->inet_opt,
 					     lockdep_sock_is_held(sk));
@@ -310,6 +310,9 @@ __attribute__((optimize("O0")))  int tcp_v4_connect(struct sock *sk, struct sock
 	tcp_death_row = &sock_net(sk)->ipv4.tcp_death_row;
 
 	if (!inet->inet_saddr) {
+		/**
+		 * 设置IP地址(本地)
+		 */
 		err = inet_bhash2_update_saddr(sk,  &fl4->saddr, AF_INET);
 		if (err) {
 			ip_rt_put(rt);
