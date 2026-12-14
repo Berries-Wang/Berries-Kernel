@@ -2152,7 +2152,7 @@ out:
 	return err;
 }
 
-int __sys_connect(int fd, struct sockaddr __user *uservaddr, int addrlen)
+__attribute__((optimize("O0"))) int __sys_connect(int fd, struct sockaddr __user *uservaddr, int addrlen)
 {
 	struct sockaddr_storage address;
 	CLASS(fd, f)(fd);

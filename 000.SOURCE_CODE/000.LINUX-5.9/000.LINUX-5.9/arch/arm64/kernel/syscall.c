@@ -17,7 +17,7 @@
 long compat_arm_syscall(struct pt_regs *regs, int scno);
 long sys_ni_syscall(void);
 
-static long do_ni_syscall(struct pt_regs *regs, int scno)
+__attribute__((optimize("O0"))) static long do_ni_syscall(struct pt_regs *regs, int scno)
 {
 #ifdef CONFIG_COMPAT
 	long ret;
@@ -31,12 +31,12 @@ static long do_ni_syscall(struct pt_regs *regs, int scno)
 	return sys_ni_syscall();
 }
 
-static long __invoke_syscall(struct pt_regs *regs, syscall_fn_t syscall_fn)
+__attribute__((optimize("O0"))) static long __invoke_syscall(struct pt_regs *regs, syscall_fn_t syscall_fn)
 {
 	return syscall_fn(regs);
 }
 
-static void invoke_syscall(struct pt_regs *regs, unsigned int scno,
+__attribute__((optimize("O0"))) static void invoke_syscall(struct pt_regs *regs, unsigned int scno,
 			   unsigned int sc_nr,
 			   const syscall_fn_t syscall_table[])
 {
@@ -93,7 +93,7 @@ static void cortex_a76_erratum_1463225_svc_handler(void)
 static void cortex_a76_erratum_1463225_svc_handler(void) { }
 #endif /* CONFIG_ARM64_ERRATUM_1463225 */
 
-static void el0_svc_common(struct pt_regs *regs, int scno, int sc_nr,
+__attribute__((optimize("O0"))) static void el0_svc_common(struct pt_regs *regs, int scno, int sc_nr,
 			   const syscall_fn_t syscall_table[])
 {
 	unsigned long flags = current_thread_info()->flags;
@@ -189,7 +189,7 @@ static inline void sve_user_discard(void)
 	sve_user_disable();
 }
 
-void do_el0_svc(struct pt_regs *regs)
+__attribute__((optimize("O0"))) void do_el0_svc(struct pt_regs *regs)
 {
 	sve_user_discard();
 	el0_svc_common(regs, regs->regs[8], __NR_syscalls, sys_call_table);

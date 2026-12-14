@@ -330,8 +330,10 @@ __attribute__((optimize("O0"))) int tcp_v4_connect(struct sock *sk, struct socka
 			WRITE_ONCE(tp->write_seq, 0);
 	}
 
+	// 设置对端IP+Port -- START
 	inet->inet_dport = usin->sin_port;
 	sk_daddr_set(sk, daddr);
+	// 设置对端IP+Port -- STOP
 
 	inet_csk(sk)->icsk_ext_hdr_len = psp_sk_overhead(sk);
 	if (inet_opt)
@@ -2116,7 +2118,7 @@ static void tcp_v4_fill_cb(struct sk_buff *skb, const struct iphdr *iph,
  *	From tcp_input.c
  */
 
-int tcp_v4_rcv(struct sk_buff *skb)
+__attribute__((optimize("O0"))) int tcp_v4_rcv(struct sk_buff *skb)
 {
 	struct net *net = dev_net_rcu(skb->dev);
 	enum skb_drop_reason drop_reason;

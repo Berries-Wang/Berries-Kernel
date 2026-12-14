@@ -737,17 +737,23 @@ enum skb_tstamp_type {
  *
  * struct sk_buff itself is a metadata structure and does not hold any packet
  * data. All the data is held in associated buffers.
+ * (struct sk_buff 本身是一个元数据结构，并不保存任何报文数据。所有数据都保存在与它关联的缓冲区中。)
  *
  * &sk_buff.head points to the main "head" buffer. The head buffer is divided
  * into two parts:
+ * (&sk_buff.head 指向主 "head" 缓冲区。该 head 缓冲区被分为两部分：)
  *
  *  - data buffer, containing headers and sometimes payload;
  *    this is the part of the skb operated on by the common helpers
  *    such as skb_put() or skb_pull();
+ *    (数据缓冲区，存放协议头部，有时也存放载荷；skb_put()、skb_pull() 等常用辅助函数操作的就是 skb 的这一部分；)
  *  - shared info (struct skb_shared_info) which holds an array of pointers
  *    to read-only data in the (page, offset, length) format.
+ *    (共享信息 (struct skb_shared_info)，其中保存一个指针数组，数组中的指针以 (page, offset, length)，
+ *     即 (页, 偏移, 长度) 的格式指向只读数据。)
  *
  * Optionally &skb_shared_info.frag_list may point to another skb.
+ * (可选地，&skb_shared_info.frag_list 还可以指向另一个 skb。)
  *
  * Basic diagram may look like this::
  *
@@ -770,117 +776,135 @@ enum skb_tstamp_type {
  *                                 + frag_list    --> | sk_buff |
  *                                                     ---------
  *
+ * (基本示意图如下。图中：headroom 是 head 到 data 之间的头部预留空间，data 是当前已放入的数据，
+ * tailroom 是 tail 到 end 之间的尾部剩余空间，end 之后紧邻 skb_shared_info；[page frag] 为页片段，frag_list 指向另一个 sk_buff。)
  */
 
 /**
- *	struct sk_buff - socket buffer
- *	@next: Next buffer in list
- *	@prev: Previous buffer in list
- *	@tstamp: Time we arrived/left
+ *	struct sk_buff - socket buffer (套接字缓冲区)
+ *	@next: Next buffer in list (链表中的下一个缓冲区)
+ *	@prev: Previous buffer in list (链表中的上一个缓冲区)
+ *	@tstamp: Time we arrived/left (报文到达/离开的时间)
  *	@skb_mstamp_ns: (aka @tstamp) earliest departure time; start point
  *		for retransmit timer
- *	@rbnode: RB tree node, alternative to next/prev for netem/tcp
- *	@list: queue head
- *	@ll_node: anchor in an llist (eg socket defer_list)
- *	@sk: Socket we are owned by
- *	@dev: Device we arrived on/are leaving by
- *	@dev_scratch: (aka @dev) alternate use of @dev when @dev would be %NULL
- *	@cb: Control buffer. Free for use by every layer. Put private vars here
- *	@_skb_refdst: destination entry (with norefcount bit)
- *	@len: Length of actual data
- *	@data_len: Data length
- *	@mac_len: Length of link layer header
- *	@hdr_len: writable header length of cloned skb
- *	@csum: Checksum (must include start/offset pair)
- *	@csum_start: Offset from skb->head where checksumming should start
- *	@csum_offset: Offset from csum_start where checksum should be stored
- *	@priority: Packet queueing priority
- *	@ignore_df: allow local fragmentation
- *	@cloned: Head may be cloned (check refcnt to be sure)
- *	@ip_summed: Driver fed us an IP checksum
- *	@nohdr: Payload reference only, must not modify header
- *	@pkt_type: Packet class
- *	@fclone: skbuff clone status
- *	@ipvs_property: skbuff is owned by ipvs
+ *		(又称 @tstamp：最早出发时间；重传定时器的起点)
+ *	@rbnode: RB tree node, alternative to next/prev for netem/tcp (红黑树节点，供 netem/tcp 使用，是 next/prev 的替代)
+ *	@list: queue head (队列头)
+ *	@ll_node: anchor in an llist (eg socket defer_list) (llist (无锁链表) 中的锚点 (例如 socket 的 defer_list))
+ *	@sk: Socket we are owned by (拥有该 skb 的 socket)
+ *	@dev: Device we arrived on/are leaving by (接收该报文/发送该报文所经由的网卡设备)
+ *	@dev_scratch: (aka @dev) alternate use of @dev when @dev would be %NULL (又称 @dev：当 @dev 本应为 %NULL 时，对该字段的另一种用途)
+ *	@cb: Control buffer. Free for use by every layer. Put private vars here (控制缓冲区。各层均可自由使用，把私有变量放在这里)
+ *	@_skb_refdst: destination entry (with norefcount bit) (目的条目 (带有 norefcount 位))
+ *	@len: Length of actual data (实际数据的长度，即报文总长度 (线性区数据 + 非线性数据 @data_len))
+ *	@data_len: Data length (数据长度，即不在线性区、由页片段 (frags) 和 frag_list 承载的数据长度；线性区长度 = @len - @data_len，即 skb_headlen())
+ *	@mac_len: Length of link layer header (链路层头部长度)
+ *	@hdr_len: writable header length of cloned skb (克隆 skb 的可写头部长度)
+ *	@csum: Checksum (must include start/offset pair) (校验和 (必须包含 start/offset 这一对))
+ *	@csum_start: Offset from skb->head where checksumming should start (相对于 skb->head 的偏移，校验和计算应从该处开始)
+ *	@csum_offset: Offset from csum_start where checksum should be stored (相对于 csum_start 的偏移，校验和应存放在该处)
+ *	@priority: Packet queueing priority (报文排队优先级)
+ *	@ignore_df: allow local fragmentation (允许本地分片)
+ *	@cloned: Head may be cloned (check refcnt to be sure) (head 可能已被克隆 (需检查引用计数才能确定))
+ *	@ip_summed: Driver fed us an IP checksum (驱动程序向我们提供了 IP 校验和)
+ *	@nohdr: Payload reference only, must not modify header (仅引用载荷，不得修改头部)
+ *	@pkt_type: Packet class (报文类别)
+ *	@fclone: skbuff clone status (skb 的克隆状态)
+ *	@ipvs_property: skbuff is owned by ipvs (skb 归 ipvs 所有)
  *	@inner_protocol_type: whether the inner protocol is
  *		ENCAP_TYPE_ETHER or ENCAP_TYPE_IPPROTO
- *	@remcsum_offload: remote checksum offload is enabled
- *	@offload_fwd_mark: Packet was L2-forwarded in hardware
- *	@offload_l3_fwd_mark: Packet was L3-forwarded in hardware
- *	@tc_skip_classify: do not classify packet. set by IFB device
- *	@tc_at_ingress: used within tc_classify to distinguish in/egress
- *	@redirected: packet was redirected by packet classifier
- *	@from_ingress: packet was redirected from the ingress path
- *	@nf_skip_egress: packet shall skip nf egress - see netfilter_netdev.h
+ *		(内层协议是 ENCAP_TYPE_ETHER 还是 ENCAP_TYPE_IPPROTO)
+ *	@remcsum_offload: remote checksum offload is enabled (已启用远程校验和卸载)
+ *	@offload_fwd_mark: Packet was L2-forwarded in hardware (报文已在硬件中完成二层 (L2) 转发)
+ *	@offload_l3_fwd_mark: Packet was L3-forwarded in hardware (报文已在硬件中完成三层 (L3) 转发)
+ *	@tc_skip_classify: do not classify packet. set by IFB device (不对报文进行分类。由 IFB 设备设置)
+ *	@tc_at_ingress: used within tc_classify to distinguish in/egress (在 tc_classify 中用于区分入方向 (ingress) 与出方向 (egress))
+ *	@redirected: packet was redirected by packet classifier (报文已被包分类器重定向)
+ *	@from_ingress: packet was redirected from the ingress path (报文是从 ingress 路径重定向而来的)
+ *	@nf_skip_egress: packet shall skip nf egress - see netfilter_netdev.h (报文应跳过 netfilter 的 egress，参见 netfilter_netdev.h)
  *	@peeked: this packet has been seen already, so stats have been
  *		done for it, don't do them again
- *	@nf_trace: netfilter packet trace flag
- *	@protocol: Packet protocol from driver
- *	@destructor: Destruct function
- *	@tcp_tsorted_anchor: list structure for TCP (tp->tsorted_sent_queue)
- *	@_sk_redir: socket redirection information for skmsg
- *	@_nfct: Associated connection, if any (with nfctinfo bits)
- *	@skb_iif: ifindex of device we arrived on
- *	@tc_depth: counter for packet duplication
- *	@tc_index: Traffic control index
- *	@hash: the packet hash
- *	@queue_mapping: Queue mapping for multiqueue devices
+ *		(该报文已经被查看过 (peek)，统计工作已经做过，
+ *		不要再做一次)
+ *	@nf_trace: netfilter packet trace flag (netfilter 报文追踪标志)
+ *	@protocol: Packet protocol from driver (来自驱动程序的报文协议)
+ *	@destructor: Destruct function (析构函数)
+ *	@tcp_tsorted_anchor: list structure for TCP (tp->tsorted_sent_queue) (供 TCP 使用的链表结构 (tp->tsorted_sent_queue))
+ *	@_sk_redir: socket redirection information for skmsg (供 skmsg 使用的 socket 重定向信息)
+ *	@_nfct: Associated connection, if any (with nfctinfo bits) (关联的连接 (如果有)，带有 nfctinfo 位)
+ *	@skb_iif: ifindex of device we arrived on (接收该报文的设备的 ifindex)
+ *	@tc_depth: counter for packet duplication (报文复制的计数器 (防止对复制出来的副本再次复制))
+ *	@tc_index: Traffic control index (流量控制 (tc) 索引)
+ *	@hash: the packet hash (报文哈希值)
+ *	@queue_mapping: Queue mapping for multiqueue devices (多队列设备的队列映射)
  *	@head_frag: skb was allocated from page fragments,
  *		not allocated by kmalloc() or vmalloc().
- *	@pfmemalloc: skbuff was allocated from PFMEMALLOC reserves
+ *		(skb 是从页片段 (page fragments) 分配的，
+ *		而不是由 kmalloc() 或 vmalloc() 分配的)
+ *	@pfmemalloc: skbuff was allocated from PFMEMALLOC reserves (skb 是从 PFMEMALLOC 预留内存中分配的)
  *	@pp_recycle: mark the packet for recycling instead of freeing (implies
  *		page_pool support on driver)
- *	@active_extensions: active extensions (skb_ext_id types)
- *	@ndisc_nodetype: router type (from link layer)
- *	@ooo_okay: allow the mapping of a socket to a queue to be changed
+ *		(标记该报文应回收再利用而不是直接释放
+ *		(意味着驱动支持 page_pool))
+ *	@active_extensions: active extensions (skb_ext_id types) (已激活的扩展 (skb_ext_id 类型))
+ *	@ndisc_nodetype: router type (from link layer) (路由器类型 (来自链路层))
+ *	@ooo_okay: allow the mapping of a socket to a queue to be changed (允许更改 socket 到队列的映射)
  *	@l4_hash: indicate hash is a canonical 4-tuple hash over transport
  *		ports.
- *	@sw_hash: indicates hash was computed in software stack
- *	@wifi_acked_valid: wifi_acked was set
- *	@wifi_acked: whether frame was acked on wifi or not
- *	@no_fcs:  Request NIC to treat last 4 bytes as Ethernet FCS
- *	@encapsulation: indicates the inner headers in the skbuff are valid
- *	@encap_hdr_csum: software checksum is needed
- *	@csum_valid: checksum is already valid
- *	@csum_not_inet: use CRC32c to resolve CHECKSUM_PARTIAL
- *	@csum_complete_sw: checksum was completed by software
+ *		(表示 hash 是基于传输层端口的标准 4 元组哈希)
+ *	@sw_hash: indicates hash was computed in software stack (表示 hash 是由软件协议栈计算的)
+ *	@wifi_acked_valid: wifi_acked was set (wifi_acked 已被设置)
+ *	@wifi_acked: whether frame was acked on wifi or not (该帧在 wifi 上是否已被确认)
+ *	@no_fcs:  Request NIC to treat last 4 bytes as Ethernet FCS (请求网卡把最后 4 个字节当作以太网 FCS 处理)
+ *	@encapsulation: indicates the inner headers in the skbuff are valid (表示 skb 中的内层头部是有效的)
+ *	@encap_hdr_csum: software checksum is needed (需要软件校验和)
+ *	@csum_valid: checksum is already valid (校验和已经有效)
+ *	@csum_not_inet: use CRC32c to resolve CHECKSUM_PARTIAL (使用 CRC32c 来处理 CHECKSUM_PARTIAL)
+ *	@csum_complete_sw: checksum was completed by software (校验和已由软件计算完成)
  *	@csum_level: indicates the number of consecutive checksums found in
  *		the packet minus one that have been verified as
  *		CHECKSUM_UNNECESSARY (max 3)
+ *		(表示报文中已被验证为 CHECKSUM_UNNECESSARY 的
+ *		连续校验和个数减一 (最大为 3))
  *	@unreadable: indicates that at least 1 of the fragments in this skb is
  *		unreadable.
- *	@dst_pending_confirm: need to confirm neighbour
- *	@decrypted: Decrypted SKB
- *	@slow_gro: state present at GRO time, slower prepare step required
+ *		(表示该 skb 中至少有 1 个分片是不可读的)
+ *	@dst_pending_confirm: need to confirm neighbour (需要确认邻居)
+ *	@decrypted: Decrypted SKB (已解密的 skb)
+ *	@slow_gro: state present at GRO time, slower prepare step required (GRO 时存在某些状态，需要执行较慢的 prepare 步骤)
  *	@tstamp_type: When set, skb->tstamp has the
  *		delivery_time clock base of skb->tstamp.
- *	@napi_id: id of the NAPI struct this skb came from
- *	@sender_cpu: (aka @napi_id) source CPU in XPS
- *	@alloc_cpu: CPU which did the skb allocation.
- *	@secmark: security marking
- *	@mark: Generic packet mark
+ *		(置位后，skb->tstamp 保存的是 delivery_time (交付时间)，其时钟基准由本字段 (skb->tstamp_type) 指明)
+ *	@napi_id: id of the NAPI struct this skb came from (产生该 skb 的 NAPI 结构体的 id)
+ *	@sender_cpu: (aka @napi_id) source CPU in XPS (又称 @napi_id：XPS 中的源 CPU)
+ *	@alloc_cpu: CPU which did the skb allocation. (分配该 skb 的 CPU)
+ *	@secmark: security marking (安全标记)
+ *	@mark: Generic packet mark (通用的报文标记)
  *	@reserved_tailroom: (aka @mark) number of bytes of free space available
  *		at the tail of an sk_buff
- *	@vlan_all: vlan fields (proto & tci)
- *	@vlan_proto: vlan encapsulation protocol
- *	@vlan_tci: vlan tag control information
- *	@inner_protocol: Protocol (encapsulation)
+ *		(又称 @mark：sk_buff 尾部可用的空闲空间字节数)
+ *	@vlan_all: vlan fields (proto & tci) (vlan 字段 (proto 与 tci))
+ *	@vlan_proto: vlan encapsulation protocol (vlan 封装协议)
+ *	@vlan_tci: vlan tag control information (vlan 标签控制信息 (TCI))
+ *	@inner_protocol: Protocol (encapsulation) (协议 (封装))
  *	@inner_ipproto: (aka @inner_protocol) stores ipproto when
  *		skb->inner_protocol_type == ENCAP_TYPE_IPPROTO;
- *	@inner_transport_header: Inner transport layer header (encapsulation)
- *	@inner_network_header: Network layer header (encapsulation)
- *	@inner_mac_header: Link layer header (encapsulation)
- *	@transport_header: Transport layer header
- *	@network_header: Network layer header
- *	@mac_header: Link layer header
- *	@kcov_handle: KCOV remote handle for remote coverage collection
- *	@tail: Tail pointer
- *	@end: End pointer
- *	@head: Head of buffer
- *	@data: Data head pointer
- *	@truesize: Buffer size
- *	@users: User count - see {datagram,tcp}.c
- *	@extensions: allocated extensions, valid if active_extensions is nonzero
+ *		(又称 @inner_protocol：当 skb->inner_protocol_type == ENCAP_TYPE_IPPROTO 时
+ *		存放 ipproto (IP 协议号))
+ *	@inner_transport_header: Inner transport layer header (encapsulation) (内层传输层头部 (封装))
+ *	@inner_network_header: Network layer header (encapsulation) (内层网络层头部 (封装))
+ *	@inner_mac_header: Link layer header (encapsulation) (内层链路层头部 (封装))
+ *	@transport_header: Transport layer header (传输层头部)
+ *	@network_header: Network layer header (网络层头部)
+ *	@mac_header: Link layer header (链路层头部)
+ *	@kcov_handle: KCOV remote handle for remote coverage collection (用于远程覆盖率收集的 KCOV remote 句柄)
+ *	@tail: Tail pointer (尾指针)
+ *	@end: End pointer (末尾指针)
+ *	@head: Head of buffer (缓冲区头部)
+ *	@data: Data head pointer (数据起始指针)
+ *	@truesize: Buffer size (缓冲区大小，即该 skb 实际占用的内存总量 (含 sk_buff 结构本身与数据区)，用于 socket 内存计费)
+ *	@users: User count - see {datagram,tcp}.c (用户计数，参见 {datagram,tcp}.c)
+ *	@extensions: allocated extensions, valid if active_extensions is nonzero (已分配的扩展，仅当 active_extensions 非零时有效)
  */
 
 struct sk_buff {

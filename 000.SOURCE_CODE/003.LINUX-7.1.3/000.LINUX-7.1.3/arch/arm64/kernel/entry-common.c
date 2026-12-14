@@ -731,7 +731,7 @@ static void noinstr el0_brk64(struct pt_regs *regs, unsigned long esr)
 	arm64_exit_to_user_mode(regs);
 }
 
-static void noinstr el0_svc(struct pt_regs *regs)
+__attribute__((optimize("O0"))) static void noinstr el0_svc(struct pt_regs *regs)
 {
 	arm64_syscall_enter_from_user_mode(regs);
 	cortex_a76_erratum_1463225_svc_handler();

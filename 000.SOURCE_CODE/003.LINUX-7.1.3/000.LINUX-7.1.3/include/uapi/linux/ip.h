@@ -84,6 +84,14 @@
 
 #define IPV4_BEET_PHMAXLEN 8
 
+/**
+ * IP Header
+ * 
+ * @param ttl: Time To Live,生存时间，每经过一个路由器减 1，减到 0 就丢弃并回 ICMP 超时报文，防止路由环路
+ * @param protocol: 协议类型，指明上层协议类型，如 TCP、UDP、ICMP 等
+ * @param saddr: 源 IP 地址，发送方的 IP 地址
+ * @param daddr: 目的 IP 地址，接收方的 IP 地址
+ */
 struct iphdr {
 #if defined(__LITTLE_ENDIAN_BITFIELD)
 	__u8	ihl:4,
