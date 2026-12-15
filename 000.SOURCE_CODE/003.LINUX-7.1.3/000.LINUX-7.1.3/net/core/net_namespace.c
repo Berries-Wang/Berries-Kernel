@@ -46,6 +46,10 @@ EXPORT_SYMBOL_GPL(net_rwsem);
 static struct key_tag init_net_key_domain = { .usage = REFCOUNT_INIT(1) };
 #endif
 
+/**
+ * 全局的 struct net 实例
+ * -> init_net 表示系统的初始网络命名空间（Initial Network Namespace），通常就是宿主机使用的默认网络命名空间
+ */
 struct net init_net;
 EXPORT_SYMBOL(init_net);
 

@@ -25,8 +25,10 @@ static inline struct tcphdr *tcp_hdr(const struct sk_buff *skb)
 {
 	return (struct tcphdr *)skb_transport_header(skb);
 }
-
-static inline unsigned int __tcp_hdrlen(const struct tcphdr *th)
+/**
+ * TCP 头部字节数--TCP头部大小，告诉接收方:「TCP 头部到哪里结束、数据从哪里开始」
+ */
+__attribute__((optimize("O0"))) static inline unsigned int __tcp_hdrlen(const struct tcphdr *th)
 {
 	return th->doff * 4;
 }

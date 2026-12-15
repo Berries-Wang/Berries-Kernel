@@ -103,7 +103,7 @@ struct rtable {
  * skb_rtable - Returns the skb &rtable
  * @skb: buffer
  */
-static inline struct rtable *skb_rtable(const struct sk_buff *skb)
+__attribute__((optimize("O0"))) static inline struct rtable *skb_rtable(const struct sk_buff *skb)
 {
 	return dst_rtable(skb_dst(skb));
 }
@@ -396,8 +396,15 @@ __attribute__((optimize("O0"))) static inline struct rtable *ip_route_newports(s
 	}
 	return rt;
 }
-
-static inline int inet_iif(const struct sk_buff *skb)
+/**
+ * iif: Ingress Interface (入站接口)
+ * 在多网卡、VRF、bond、bridge 等复杂网络环境中，一个数据包可能经过多个虚拟设备。iif 用于准确标识数据包最初从哪个物理/逻辑接口进入，这对以下场景很关键：
+ *   - 套接字查找：确保绑定到特定接口的 socket 能正确匹配数据包。
+ *   - 策略路由：根据入站接口决定路由走向。
+ *   - 防火墙/Netfilter：基于入站接口做过滤规则（如 iptables -i eth0）。
+ *   - VRF/L3 Master：区分数据包属于哪个 L3 域
+ */
+__attribute__((optimize("O0"))) static inline int inet_iif(const struct sk_buff *skb)
 {
 	struct rtable *rt = skb_rtable(skb);
 

@@ -29,6 +29,7 @@ e1000 家族卡在"抽象文档"与"25G 驱动巨石代码"之间的甜点区:
 |[009.epoll-事件驱动网络IO](009.epoll-事件驱动网络IO.md)|`eventpoll` 三件套、回调注册链、LT/ET、惊群|epoll 专题|
 |[010.io_uring-异步网络IO](010.io_uring-异步网络IO.md)|`io_send/recv`、multishot、PBUF、NAPI busy-poll、零拷贝|io_uring 专题|
 |[011.调试方案-e1000e内核网络调试](011.调试方案-e1000e内核网络调试.md)|QEMU+KGDB+ftrace+bpftrace 全套调试方案(含断点清单)|实战|
+|[012.sk_buff-线性区与非线性区](012.sk_buff-线性区与非线性区.md)|内存布局、`skb_headlen()`、`pskb_may_pull()` 与 `tcp_v4_rcv()` 两次获取首部指针的原因|协议栈与驱动|
 
 同目录相关:[003.TCP-IP(三次握手/四次挥手内核代码)](../003.TCP-IP/000.TCP三次握手与四次挥手-内核代码交互.md)、[002.IO_Uring](../002.IO_Uring/README.md)、[000.网络协议栈-学习资料索引](../000.网络协议栈-学习资料索引.md)、[051.CPU与DMA双向交互(网络收包事件全流程)](../../051.AI-ASSISANT/001.CPU与DMA双向交互%28网络收包事件全流程%29.md)。
 

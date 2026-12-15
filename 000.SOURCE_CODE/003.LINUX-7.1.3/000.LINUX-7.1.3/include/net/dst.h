@@ -23,6 +23,11 @@
 
 struct sk_buff;
 
+/**
+ * 表示一个路由/目的缓存条目（destination entry）
+ * -> 挂载 struct sk_buffer 的 _skb_refdst 上
+ * 
+ */
 struct dst_entry {
 	union {
 		struct net_device       *dev;
@@ -577,7 +582,7 @@ static inline struct net_device *dst_dev(const struct dst_entry *dst)
 	return READ_ONCE(dst->dev);
 }
 
-static inline struct net_device *dst_dev_rcu(const struct dst_entry *dst)
+__attribute__((optimize("O0")))  static inline struct net_device *dst_dev_rcu(const struct dst_entry *dst)
 {
 	return rcu_dereference(dst->dev_rcu);
 }
@@ -592,7 +597,7 @@ static inline struct net_device *skb_dst_dev(const struct sk_buff *skb)
 	return dst_dev(skb_dst(skb));
 }
 
-static inline struct net_device *skb_dst_dev_rcu(const struct sk_buff *skb)
+__attribute__((optimize("O0"))) static inline struct net_device *skb_dst_dev_rcu(const struct sk_buff *skb)
 {
 	return dst_dev_rcu(skb_dst(skb));
 }
@@ -602,7 +607,7 @@ static inline struct net *skb_dst_dev_net(const struct sk_buff *skb)
 	return dev_net(skb_dst_dev(skb));
 }
 
-static inline struct net *skb_dst_dev_net_rcu(const struct sk_buff *skb)
+__attribute__((optimize("O0"))) static inline struct net *skb_dst_dev_net_rcu(const struct sk_buff *skb)
 {
 	return dev_net_rcu(skb_dst_dev_rcu(skb));
 }

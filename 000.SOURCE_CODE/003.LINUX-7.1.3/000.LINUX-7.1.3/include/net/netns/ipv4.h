@@ -33,11 +33,12 @@ struct inet_hashinfo;
  * 处理 TCP TIME_WAIT 状态套接字
  * 
  * @param sysctl_max_tw_buckets - 最大 TIME_WAIT 套接字数量(当系统中处于 TIME_WAIT 状态的套接字数量达到这个上限时，内核会采取更激进的策略（如提前回收）来防止资源耗尽)
+ * 
  */
 struct inet_timewait_death_row {
 	refcount_t		tw_refcount;
 
-	/* Padding to avoid false sharing, tw_refcount can be often written */
+	/** Padding to avoid false sharing, tw_refcount can be often written */
 	struct inet_hashinfo 	*hashinfo ____cacheline_aligned_in_smp;
 	int			sysctl_max_tw_buckets;
 };
@@ -56,6 +57,9 @@ struct udp_tunnel_gro {
 	struct hlist_head list;
 };
 
+/**
+ * 
+ */
 struct netns_ipv4 {
 	/* Cacheline organization can be found documented in
 	 * Documentation/networking/net_cachelines/netns_ipv4_sysctl.rst.

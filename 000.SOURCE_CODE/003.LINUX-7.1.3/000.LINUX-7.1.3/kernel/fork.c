@@ -2668,7 +2668,7 @@ struct task_struct *create_io_thread(int (*fn)(void *), void *arg, int node)
  * It copies the process, and if successful kick-starts
  * it and waits for it to finish using the VM if required.
  */
-__attribute__((optimize("O0")))  pid_t kernel_clone(struct kernel_clone_args *args)
+__attribute__((optimize("O0"))) pid_t kernel_clone(struct kernel_clone_args *args)
 {
 	u64 clone_flags = args->flags;
 	struct completion vfork;
@@ -2769,9 +2769,9 @@ __attribute__((optimize("O0")))  pid_t kernel_clone(struct kernel_clone_args *ar
 }
 
 /*
- * Create a kernel thread.
+ * Create a kernel thread. (创建一个内核线程)
  */
-pid_t kernel_thread(int (*fn)(void *), void *arg, const char *name,
+__attribute__((optimize("O0"))) pid_t kernel_thread(int (*fn)(void *), void *arg, const char *name,
 		    unsigned long flags)
 {
 	struct kernel_clone_args args = {
@@ -2789,7 +2789,7 @@ pid_t kernel_thread(int (*fn)(void *), void *arg, const char *name,
 /*
  * Create a user mode thread.
  */
-pid_t user_mode_thread(int (*fn)(void *), void *arg, unsigned long flags)
+__attribute__((optimize("O0"))) pid_t user_mode_thread(int (*fn)(void *), void *arg, unsigned long flags)
 {
 	struct kernel_clone_args args = {
 		.flags		= ((flags | CLONE_VM | CLONE_UNTRACED) & ~CSIGNAL),
@@ -2867,7 +2867,7 @@ SYSCALL_DEFINE5(clone, unsigned long, clone_flags, unsigned long, newsp,
 }
 #endif
 
-static noinline int copy_clone_args_from_user(struct kernel_clone_args *kargs,
+__attribute__((optimize("O0"))) static noinline int copy_clone_args_from_user(struct kernel_clone_args *kargs,
 					      struct clone_args __user *uargs,
 					      size_t usize)
 {

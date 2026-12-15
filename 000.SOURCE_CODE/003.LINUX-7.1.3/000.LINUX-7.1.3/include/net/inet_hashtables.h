@@ -144,6 +144,10 @@ struct inet_listen_hashbucket {
 /* This is for listening sockets, thus all sockets which possess wildcards. */
 #define INET_LHTABLE_SIZE	32	/* Yes, really, this is all you need. */
 
+/**
+ * 内核 INET 协议栈（TCP/UDP 等）中用于集中管理传输层套接字哈希表的核心结构体。
+ * 它把已建立连接、监听套接字、端口绑定等不同用途的哈希表及其锁、掩码打包在一起，供协议栈在收发包路径中快速查找套接字。
+ */
 struct inet_hashinfo {
 	/* This is for sockets with full identity only.  Sockets here will
 	 * always be without wildcards and will have the following invariant:
@@ -158,11 +162,13 @@ struct inet_hashinfo {
 
 	/* Ok, let's try this, I give up, we do need a local binding
 	 * TCP hash as well as the others for fast bind/connect.
+	 * (好吧，试试这个，我放弃了——我们确实需要一个本地绑定的 TCP 哈希表，和其他哈希表一样，用于加速 bind/connect)
 	 */
 	struct kmem_cache		*bind_bucket_cachep;
 	/* This bind table is hashed by local port */
 	struct inet_bind_hashbucket	*bhash;
 	struct kmem_cache		*bind2_bucket_cachep;
+	
 	/* This bind table is hashed by local port and sk->sk_rcv_saddr (ipv4)
 	 * or sk->sk_v6_rcv_saddr (ipv6). This 2nd bind table is used
 	 * primarily for expediting bind conflict resolution.
@@ -405,7 +411,19 @@ static inline struct sock *inet_lookup_established(struct net *net,
 					 ntohs(dport), dif, 0);
 }
 
-static inline struct sock *__inet_lookup(struct net *net,
+/**
+ * debug 一下，每个参数是什么含义
+ * @param skb 
+ * @param doff
+ * @param saddr
+ * @param sport
+ * @param daddr
+ * @param dport
+ * @param sdif
+ * @param refcounted
+ * @return
+ */
+__attribute__((optimize("O0"))) static inline struct sock *__inet_lookup(struct net *net,
 					 struct sk_buff *skb, int doff,
 					 const __be32 saddr, const __be16 sport,
 					 const __be32 daddr, const __be16 dport,
@@ -425,7 +443,7 @@ static inline struct sock *__inet_lookup(struct net *net,
 				      sport, daddr, hnum, dif, sdif);
 }
 
-static inline struct sock *inet_lookup(struct net *net,
+__attribute__((optimize("O0"))) static inline struct sock *inet_lookup(struct net *net,
 				       struct sk_buff *skb, int doff,
 				       const __be32 saddr, const __be16 sport,
 				       const __be32 daddr, const __be16 dport,
@@ -442,7 +460,7 @@ static inline struct sock *inet_lookup(struct net *net,
 	return sk;
 }
 
-static inline
+__attribute__((optimize("O0"))) static inline
 struct sock *inet_steal_sock(struct net *net, struct sk_buff *skb, int doff,
 			     const __be32 saddr, const __be16 sport,
 			     const __be32 daddr, const __be16 dport,
@@ -482,13 +500,26 @@ struct sock *inet_steal_sock(struct net *net, struct sk_buff *skb, int doff,
 	return reuse_sk;
 }
 
-static inline struct sock *__inet_lookup_skb(struct sk_buff *skb,
+/**
+ * 找到原来的套接字?
+ * -> 根据 skb 查找匹配的传输层套接字（socket）的核心函数
+ * 
+ * @param skb 
+ * @param doff   TCP 头部偏移量，即TCP头部大小 (TCP 头部到哪里结束、数据从哪里开始)
+ * @param sport  源端口
+ * @param dport  目标端口
+ * @param sdif   设备索引 (从 tcp_ipv4.c:tcp_v4_rcv 分析)
+ * @param refcounted 
+ * @return
+ */
+__attribute__((optimize("O0"))) static inline struct sock *__inet_lookup_skb(struct sk_buff *skb,
 					     int doff,
 					     const __be16 sport,
 					     const __be16 dport,
 					     const int sdif,
 					     bool *refcounted)
 {
+	// 在 RCU 读锁保护下，获取该 skb 路由目的设备（dst->dev）所属的网络命名空间（struct net *）
 	struct net *net = skb_dst_dev_net_rcu(skb);
 	const struct iphdr *iph = ip_hdr(skb);
 	struct sock *sk;

@@ -282,20 +282,26 @@ enum xa_lock_type {
 #define XA_FLAGS_ALLOC1	(XA_FLAGS_TRACK_FREE | XA_FLAGS_ZERO_BUSY)
 
 /**
- * struct xarray - The anchor of the XArray.
- * @xa_lock: Lock that protects the contents of the XArray.
+ * struct xarray - The anchor of the XArray. (XArray 的锚点（核心结构）。)
+ * @xa_lock: Lock that protects the contents of the XArray. (保护 XArray 内容的锁。)
  *
  * To use the xarray, define it statically or embed it in your data structure.
  * It is a very small data structure, so it does not usually make sense to
  * allocate it separately and keep a pointer to it in your data structure.
- *
+ * ( 要使用 xarray，可以静态定义它，或将其嵌入你的数据结构中。
+ * 它是一个非常小的数据结构，因此通常没必要单独分配它
+ * 并在你的数据结构中保留指向它的指针。)
+ * 
  * You may use the xa_lock to protect your own data structures as well.
+ * (你也可以用 xa_lock 来保护你自己的数据结构。)
  */
 /*
  * If all of the entries in the array are NULL, @xa_head is a NULL pointer.
  * If the only non-NULL entry in the array is at index 0, @xa_head is that
  * entry.  If any other entry in the array is non-NULL, @xa_head points
  * to an @xa_node.
+ * (如果数组中的所有条目都为 NULL，则 @xa_head 是 NULL 指针。如果数组中唯一的非 NULL 条目位于索引 0，则 @xa_head 就是该条目。
+ * 如果数组中还有其他非 NULL 条目，则 @xa_head 指向一个 @xa_node。)
  */
 struct xarray {
 	spinlock_t	xa_lock;

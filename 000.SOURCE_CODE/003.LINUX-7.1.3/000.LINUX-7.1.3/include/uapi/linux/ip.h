@@ -86,6 +86,51 @@
 
 /**
  * IP Header
+ * -> from : https://support.huawei.com/hedex/hdx.do?docid=EDOC1000105967&id=ZH-CN_CONCEPT_0254009200
+ * 
+ * IP 头部格式
+ *
+ *  0                   1                   2                   3
+ *  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
+ * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ * |Version|  IHL  |Type of Service|          Total Length         |
+ * |  4 bit|  4 bit|     8 bit     |           16 bit              |
+ * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ * |         Identification        |Flags|      Fragment Offset    |
+ * |           16 bit              |3 bit|          13 bit          |
+ * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ * |  Time to Live |    Protocol   |         Header Checksum       |
+ * |     8 bit     |     8 bit     |           16 bit              |
+ * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ * |                       Source Address                          |
+ * |                            32 bit                             |
+ * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ * |                    Destination Address                        |
+ * |                            32 bit                             |
+ * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ * |                    Options                    |    Padding    |
+ * |              (variable length)                |  (variable)   |
+ * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+ *
+ * 字段说明：
+ *
+ *  字段                  长度    说明
+ *  --------------------  ------  ------------------------------------------
+ *  Version                4 比特  4: 表示为 IPv4；6: 表示为 IPv6。
+ *  IHL                    4 比特  首部长度，如果不带 Option 字段，则为 20，最长为 60，该值限制了记录路由选项。以 4 字节为一个单位。
+ *  Type of Service        8 比特  服务类型。只有在有 QoS 差分服务要求时这个字段才起作用。
+ *  Total Length          16 比特  总长度，整个 IP 数据报的长度，包括首部和数据之和，单位为字节，最长 65535，总长度必须不超过最大传输单元 MTU。
+ *  Identification        16 比特  标识，主机每发一个报文，加 1，分片重组时会用到该字段。
+ *  Flags                  3 比特  标志位：Bit 0 保留位，必须为 0；Bit 1 DF (Don't Fragment)，能否分片位，0 表示可以分片，1 表示不能分片；Bit 2 MF (More Fragment)，表示是否该报文为最后一片，0 表示最后一片，1 代表后面还有。
+ *  Fragment Offset       13 比特  片偏移：分片重组时会用到该字段。表示较长的分组在分片后，某片在原分组中的相对位置。以 8 个字节为偏移单位。
+ *  Time to Live           8 比特  生存时间：可经过的最多路由数，即数据包在网络中可通过的路由器数的最大值。
+ *  Protocol               8 比特  协议：下一层协议。指出此数据包携带的数据使用何种协议，以便目的主机的 IP 层将数据部分上交给哪个进程处理。常见值：0 保留；1 ICMP；2 IGMP；3 GGP；4 IP in IP (encapsulation)；6 TCP；17 UDP；20 HMP；27 RDP；46 RSVP；47 GRE；50 ESP；51 AH；54 NARP；58 IPv6-ICMP；59 IPv6-NoNxt；60 IPv6-Opts；89 OSPF；112 VRRP；115 L2TP；124 ISIS over IPv4；126 CRTP；127 CRUDP；132 SCTP；136 UDPLite；137 MPLS-in-IP。
+ *  Header Checksum       16 比特  首部检验和，只检验数据包的首部，不检验数据部分。这里不采用 CRC 检验码，而采用简单的计算方法。
+ *  Source Address        32 比特  源 IP 地址。
+ *  Destination Address   32 比特  目的 IP 地址。
+ *  Options                可变    选项字段，用来支持排错，测量以及安全等措施，内容丰富。选项字段长度可变，从 1 字节到 40 字节不等，取决于所选项的功能。
+ *  Padding                可变    填充字段，全填 0。
+ *
  * 
  * @param ttl: Time To Live,生存时间，每经过一个路由器减 1，减到 0 就丢弃并回 ICMP 超时报文，防止路由环路
  * @param protocol: 协议类型，指明上层协议类型，如 TCP、UDP、ICMP 等

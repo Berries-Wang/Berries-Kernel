@@ -59,6 +59,56 @@ struct bpf_prog;
 #define NETDEV_HASHBITS    8
 #define NETDEV_HASHENTRIES (1 << NETDEV_HASHBITS)
 
+/**
+ * struct net - 网络命名空间描述符
+ * 
+ * 
+ *                          Linux Kernel
+ *                             |
+ *          +------------------+------------------+
+ *          |                  |                  |
+ *     struct net         struct net         struct net
+ *      (init_net)        (Container A)      (Container B)
+ *          |                  |                  |
+ *      +---+-------+      +---+-------+      +---+-------+
+ *      | lo        |      | lo        |      | lo        |
+ *      | eth0      |      | eth0      |      | eth0      |
+ *      | 192.168.* |      | 172.17.*  |      | 172.18.*  |
+ *      | TCP/UDP   |      | TCP/UDP   |      | TCP/UDP   |
+ *      | Routing   |      | Routing   |      | Routing   |
+ *      | Netfilter |      | Netfilter |      | Netfilter |
+ *      +-----------+      +-----------+      +-----------+
+ *
+ *---
+ *
+ * 用于描述和管理一个独立的网络命名空间（Network Namespace）。
+ * 每个网络命名空间拥有独立的网络设备集合、网络协议栈状态、
+ * 路由表、防火墙规则、网络配置及网络统计信息等资源。
+ *
+ * 多个进程可以共享同一个网络命名空间，进程通过
+ * task_struct->nsproxy->net_ns 关联所属的网络命名空间。
+ *
+ * 内核使用 init_net 表示系统的初始网络命名空间。
+ * 
+ * ---
+ * 
+ * # struct net 与 struct net_device 的关系
+ * struct net
+ *  |
+ *  +-- dev_base_head
+ *  |     |
+ *  |     +-- struct net_device (lo)
+ *  |     +-- struct net_device (eth0)
+ *  |     +-- struct net_device (eth1)
+ *  |
+ *  +-- dev_name_head
+ *  +-- dev_index_head
+ *  +-- dev_by_index
+ *  +-- loopback_dev ---------> struct net_device (lo)
+ * 
+ * 
+ * 
+ */
 struct net {
 	/* First cache line can be often dirtied.
 	 * Do not place here read-mostly fields.
@@ -99,7 +149,23 @@ struct net {
 	struct ref_tracker_dir  notrefcnt_tracker; /* tracker for objects not
 						    * refcounted against netns
 						    */
-	struct list_head 	dev_base_head;
+	/**
+	 * struct net
+     * |
+     * +-- dev_base_head
+     * |      |
+     * |      v
+     * |   struct net_device       struct net_device       struct net_device
+     * |   +----------------+      +----------------+      +----------------+
+     * |   | name = "lo"    |      | name = "eth0"  |      | name = "eth1"  |
+     * |   | ifindex = 1    |      | ifindex = 2    |      | ifindex = 3    |
+     * |   | dev_list       | <--> | dev_list       | <--> | dev_list       |
+     * |   +----------------+      +----------------+      +----------------+
+     * |           ^
+     * |           |
+     * +-- loopback_dev
+	 */
+	struct list_head 	dev_base_head;  /*网络设备链表头*/
 	struct proc_dir_entry 	*proc_net;
 	struct proc_dir_entry 	*proc_net_stat;
 
@@ -112,9 +178,9 @@ struct net {
 
 	struct uevent_sock	*uevent_sock;		/* uevent socket */
 
-	struct hlist_head 	*dev_name_head;
-	struct hlist_head	*dev_index_head;
-	struct xarray		dev_by_index;
+	struct hlist_head 	*dev_name_head; /* 按设备名称查找的哈希表 */
+	struct hlist_head	*dev_index_head; /* 按设备索引查找的哈希表 */
+	struct xarray		dev_by_index; /* 按设备索引组织的 XArray */
 	struct raw_notifier_head	netdev_chain;
 
 	/* Note that @hash_mix can be read millions times per second,
@@ -122,8 +188,8 @@ struct net {
 	 */
 	u32			hash_mix;
 	bool			is_dying;
-
-	struct net_device       *loopback_dev;          /* The loopback */
+    
+	struct net_device       *loopback_dev;          /* The loopback (回环网络设备 lo) */
 
 	/* core fib_rules */
 	struct list_head	rules_ops;
@@ -413,7 +479,7 @@ static inline void write_pnet(possible_net_t *pnet, struct net *net)
 #endif
 }
 
-static inline struct net *read_pnet(const possible_net_t *pnet)
+__attribute__((optimize("O0"))) static inline struct net *read_pnet(const possible_net_t *pnet)
 {
 #ifdef CONFIG_NET_NS
 	return rcu_dereference_protected(pnet->net, true);
@@ -422,7 +488,7 @@ static inline struct net *read_pnet(const possible_net_t *pnet)
 #endif
 }
 
-static inline struct net *read_pnet_rcu(const possible_net_t *pnet)
+__attribute__((optimize("O0"))) static inline struct net *read_pnet_rcu(const possible_net_t *pnet)
 {
 #ifdef CONFIG_NET_NS
 	return rcu_dereference(pnet->net);

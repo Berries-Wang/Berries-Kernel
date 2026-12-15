@@ -107,7 +107,11 @@ static inline void ipcm_init_sk(struct ipcm_cookie *ipcm,
 #define IPCB(skb) ((struct inet_skb_parm*)((skb)->cb))
 #define PKTINFO_SKB_CB(skb) ((struct in_pktinfo *)((skb)->cb))
 
-/* return enslaved device index if relevant */
+/**
+ *  return enslaved device index if relevant
+ * (若相关，返回从属设备的索引)
+ * -> enslaved device：在 Linux 网络子系统中，"enslave" 指将一个网络设备（如物理网卡）绑定/加入到另一个设备（如 bond、bridge、team）中，成为其"从属设备"（slave）。被绑定的设备就是 enslaved device。
+ *  */
 static inline int inet_sdif(const struct sk_buff *skb)
 {
 #if IS_ENABLED(CONFIG_NET_L3_MASTER_DEV)

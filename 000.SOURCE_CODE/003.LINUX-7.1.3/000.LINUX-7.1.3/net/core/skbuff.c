@@ -2839,31 +2839,35 @@ int pskb_trim_rcsum_slow(struct sk_buff *skb, unsigned int len)
 EXPORT_SYMBOL(pskb_trim_rcsum_slow);
 
 /**
- *	__pskb_pull_tail - advance tail of skb header
- *	@skb: buffer to reallocate
- *	@delta: number of bytes to advance tail
+ *	__pskb_pull_tail - advance tail of skb header ()
+ *	@skb: buffer to reallocate (@skb: 需要重新分配/调整的缓冲区)
+ *	@delta: number of bytes to advance tail (@delta: 尾部需要向前推进的字节数)
  *
  *	The function makes a sense only on a fragmented &sk_buff,
  *	it expands header moving its tail forward and copying necessary
- *	data from fragmented part.
+ *	data from fragmented part.(该函数仅对分片（fragmented）的 &sk_buff 有意义，
+ *	它通过将尾部向前移动并从分片部分复制必要的数据来扩展头部。)
  *
- *	&sk_buff MUST have reference count of 1.
+ *	&sk_buff MUST have reference count of 1.(&sk_buff 的引用计数必须为 1。)
  *
  *	Returns %NULL (and &sk_buff does not change) if pull failed
- *	or value of new tail of skb in the case of success.
+ *	or value of new tail of skb in the case of success.(如果拉取失败，返回 %NULL（且 &sk_buff 不变）；
+ *	成功则返回 skb 新的尾部值。)
  *
  *	All the pointers pointing into skb header may change and must be
- *	reloaded after call to this function.
+ *	reloaded after call to this function.(所有指向 skb 头部的指针都可能发生变化，
+ *	在调用此函数后必须重新加载。)
  */
 
 /* Moves tail of skb head forward, copying data from fragmented part,
- * when it is necessary.
- * 1. It may fail due to malloc failure.
- * 2. It may change skb pointers.
+ * when it is necessary.(在必要时，将 skb 头部的尾部向前移动，并从分片部分复制数据。)
+ * 1. It may fail due to malloc failure. (可能因为内存分配失败而失败。)
+ * 2. It may change skb pointers.   (可能改变 skb 中的指针。)
  *
  * It is pretty complicated. Luckily, it is called only in exceptional cases.
+ * (这个函数相当复杂。幸运的是，它只在异常情况下被调用。)
  */
-void *__pskb_pull_tail(struct sk_buff *skb, int delta)
+__attribute__((optimize("O0"))) void *__pskb_pull_tail(struct sk_buff *skb, int delta)
 {
 	/* If skb has not enough free space at tail, get new one
 	 * plus 128 bytes for future expansions. If we have enough

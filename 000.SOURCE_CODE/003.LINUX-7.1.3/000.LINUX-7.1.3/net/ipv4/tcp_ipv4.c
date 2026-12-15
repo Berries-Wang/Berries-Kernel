@@ -2123,10 +2123,10 @@ __attribute__((optimize("O0"))) int tcp_v4_rcv(struct sk_buff *skb)
 	struct net *net = dev_net_rcu(skb->dev);
 	enum skb_drop_reason drop_reason;
 	enum tcp_tw_status tw_status;
-	int sdif = inet_sdif(skb);
-	int dif = inet_iif(skb);
-	const struct iphdr *iph;
-	const struct tcphdr *th;
+	int sdif = inet_sdif(skb); // 设备索引
+	int dif = inet_iif(skb); // 入站接口,标识数据包最初从哪个物理/逻辑接口进入
+	const struct iphdr *iph; // ip 首部
+	const struct tcphdr *th; // tcp 首部
 	struct sock *sk = NULL;
 	bool refcounted;
 	int ret;
@@ -2148,6 +2148,13 @@ __attribute__((optimize("O0"))) int tcp_v4_rcv(struct sk_buff *skb)
 		drop_reason = SKB_DROP_REASON_PKT_TOO_SMALL;
 		goto bad_packet;
 	}
+	/**
+	 * pskb_may_pull()
+     * └── pskb_may_pull_reason()
+     *         └── __pskb_pull_tail()
+     *                 └── pskb_expand_head()
+	 * -> 当完整的 TCP 首部没有全部存放在线性数据区时(参考:001.UNIX-DOCS/039.网络协议栈与系统实现/005.Linux内核网络/012.sk_buff-线性区与非线性区.md)，内核需要将剩余部分从非线性数据区复制到线性数据区
+	 */
 	if (!pskb_may_pull(skb, th->doff * 4))
 		goto discard_it;
 
@@ -2159,7 +2166,7 @@ __attribute__((optimize("O0"))) int tcp_v4_rcv(struct sk_buff *skb)
 	if (skb_checksum_init(skb, IPPROTO_TCP, inet_compute_pseudo))
 		goto csum_error;
 
-	th = (const struct tcphdr *)skb->data;
+	th = (const struct tcphdr *)skb->data; // 非冗余操作
 	iph = ip_hdr(skb);
 lookup:
 	sk = __inet_lookup_skb(skb, __tcp_hdrlen(th), th->source,

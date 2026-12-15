@@ -37,7 +37,7 @@ static void inet_init_ehash_secret(void)
 				      sizeof(inet_ehash_secret));
 }
 
-u32 inet_ehashfn(const struct net *net, const __be32 laddr,
+__attribute__((optimize("O0"))) u32 inet_ehashfn(const struct net *net, const __be32 laddr,
 		 const __u16 lport, const __be32 faddr,
 		 const __be16 fport)
 {
@@ -464,7 +464,7 @@ struct sock *inet_lookup_run_sk_lookup(const struct net *net,
 	return sk;
 }
 
-struct sock *__inet_lookup_listener(const struct net *net,
+__attribute__((optimize("O0"))) struct sock *__inet_lookup_listener(const struct net *net,
 				    struct sk_buff *skb, int doff,
 				    const __be32 saddr, __be16 sport,
 				    const __be32 daddr, const unsigned short hnum,
@@ -529,7 +529,10 @@ void sock_edemux(struct sk_buff *skb)
 }
 EXPORT_SYMBOL(sock_edemux);
 
-struct sock *__inet_lookup_established(const struct net *net,
+/**
+ * 
+ */
+__attribute__((optimize("O0"))) static inline struct sock *__inet_lookup_established(const struct net *net,
 				       const __be32 saddr, const __be16 sport,
 				       const __be32 daddr, const u16 hnum,
 				       const int dif, const int sdif)
@@ -542,6 +545,9 @@ struct sock *__inet_lookup_established(const struct net *net,
 	unsigned int hash, slot;
 	struct sock *sk;
 
+	/**
+	 * 嘿嘿，这是什么?
+	 */
 	hashinfo = net->ipv4.tcp_death_row.hashinfo;
 	hash = inet_ehashfn(net, daddr, hnum, saddr, sport);
 	slot = hash & hashinfo->ehash_mask;

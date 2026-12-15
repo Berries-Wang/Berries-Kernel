@@ -2533,7 +2533,7 @@ __attribute__((optimize("O0"))) long  _do_fork(struct kernel_clone_args *args)
 }
 
 /*
- * Create a kernel thread.
+ * Create a kernel thread. (创建内核线程)
  */
 pid_t kernel_thread(int (*fn)(void *), void *arg, unsigned long flags)
 {

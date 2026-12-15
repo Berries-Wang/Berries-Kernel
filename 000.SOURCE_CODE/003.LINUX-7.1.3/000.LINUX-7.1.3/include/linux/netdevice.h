@@ -1803,6 +1803,8 @@ enum netdev_reg_state {
  *	Actually, this whole structure is a big mistake.  It mixes I/O
  *	data with strictly "high-level" data, and it has to know about
  *	almost every data structure used in the INET module.
+ * (实际上，这整个结构体是个天大的错误。它把 I/O 数据和严格意义上的“高层”数据混在一起，
+ * 而且它不得不了解 INET 模块中用到的几乎所有数据结构。)
  *
  *	@priv_flags:	flags invisible to userspace defined as bits, see
  *			enum netdev_priv_flags for the definitions
@@ -2764,7 +2766,7 @@ struct net *dev_net(const struct net_device *dev)
 	return read_pnet(&dev->nd_net);
 }
 
-static inline
+__attribute__((optimize("O0"))) static inline
 struct net *dev_net_rcu(const struct net_device *dev)
 {
 	return read_pnet_rcu(&dev->nd_net);

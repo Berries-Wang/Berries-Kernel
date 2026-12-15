@@ -90,7 +90,7 @@ static inline struct sock *req_to_sk(struct request_sock *req)
  * @refcounted: is set to true if the socket is reference-counted
  * @prefetched: is set to true if the socket was assigned from bpf
  */
-static inline struct sock *skb_steal_sock(struct sk_buff *skb,
+__attribute__((optimize("O0"))) static inline struct sock *skb_steal_sock(struct sk_buff *skb,
 					  bool *refcounted, bool *prefetched)
 {
 	struct sock *sk = skb->sk;
