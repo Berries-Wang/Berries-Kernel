@@ -390,7 +390,7 @@ void inet_sk_state_store(struct sock *sk, int newstate);
 
 void inet_sk_set_state(struct sock *sk, int state);
 
-__attribute__((optimize("O0"))) static inline unsigned int __inet_ehashfn(const __be32 laddr,
+static inline unsigned int __inet_ehashfn(const __be32 laddr,
 					  const __u16 lport,
 					  const __be32 faddr,
 					  const __be16 fport,

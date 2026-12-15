@@ -908,7 +908,7 @@ void set_task_stack_end_magic(struct task_struct *tsk)
 	*stackend = STACK_END_MAGIC;	/* for overflow detection */
 }
 
-__attribute__((optimize("O0")))  static struct task_struct *dup_task_struct(struct task_struct *orig, int node)
+__attribute__((optimize("O0"))) static struct task_struct *dup_task_struct(struct task_struct *orig, int node)
 {
 	struct task_struct *tsk;
 	int err;
@@ -1515,7 +1515,7 @@ void exec_mm_release(struct task_struct *tsk, struct mm_struct *mm)
  *
  * Return: the duplicated mm or NULL on failure.
  */
-__attribute__((optimize("O0")))  static struct mm_struct *dup_mm(struct task_struct *tsk,
+__attribute__((optimize("O0"))) static struct mm_struct *dup_mm(struct task_struct *tsk,
 				struct mm_struct *oldmm)
 {
 	struct mm_struct *mm;
@@ -1556,7 +1556,7 @@ fail_nomem:
 	return NULL;
 }
 
-__attribute__((optimize("O0")))  static int copy_mm(u64 clone_flags, struct task_struct *tsk)
+__attribute__((optimize("O0"))) static int copy_mm(u64 clone_flags, struct task_struct *tsk)
 {
 	struct mm_struct *mm, *oldmm;
 
@@ -1816,7 +1816,7 @@ init_task_pid(struct task_struct *task, enum pid_type type, struct pid *pid)
 		task->signal->pids[type] = pid;
 }
 
-__attribute__((optimize("O0")))  static inline void rcu_copy_process(struct task_struct *p)
+static inline void rcu_copy_process(struct task_struct *p)
 {
 #ifdef CONFIG_PREEMPT_RCU
 	p->rcu_read_lock_nesting = 0;
@@ -1966,7 +1966,7 @@ static bool need_futex_hash_allocate_default(u64 clone_flags)
  * parts of the process environment (as per the clone
  * flags). The actual kick-off is left to the caller.
  */
-__attribute__((optimize("O0")))  __latent_entropy struct task_struct *copy_process(
+__attribute__((optimize("O0"))) __latent_entropy struct task_struct *copy_process(
 					struct pid *pid,
 					int trace,
 					int node,
@@ -2867,7 +2867,7 @@ SYSCALL_DEFINE5(clone, unsigned long, clone_flags, unsigned long, newsp,
 }
 #endif
 
-__attribute__((optimize("O0"))) static noinline int copy_clone_args_from_user(struct kernel_clone_args *kargs,
+static noinline int copy_clone_args_from_user(struct kernel_clone_args *kargs,
 					      struct clone_args __user *uargs,
 					      size_t usize)
 {

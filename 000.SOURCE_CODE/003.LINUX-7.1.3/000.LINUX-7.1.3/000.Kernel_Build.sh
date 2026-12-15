@@ -25,7 +25,7 @@ make clean
 # 编译内核（-j8 表示 8 线程并行编译）
 # 如需保存预编译中间文件（.i 宏展开文件、.S 汇编文件），可取消下一行注释：
 #make ARCH=arm64 CROSS_COMPILE=aarch64-none-linux-gnu-  KCFLAGS="-save-temps" -j8
-make ARCH=arm64 CROSS_COMPILE=aarch64-none-linux-gnu- -j8
+make ARCH=arm64 CROSS_COMPILE=aarch64-none-linux-gnu- -j12
 
 # ============================================================
 # 调试与中间文件说明：

@@ -177,8 +177,7 @@ dst_metric_raw(const struct dst_entry *dst, const int metric)
 	return p[metric-1];
 }
 
-__attribute__((optimize("O0"))) static inline u32
-dst_metric(const struct dst_entry *dst, const int metric)
+static inline u32 dst_metric(const struct dst_entry *dst, const int metric)
 {
 	WARN_ON_ONCE(metric == RTAX_HOPLIMIT ||
 		     metric == RTAX_ADVMSS ||
@@ -186,8 +185,7 @@ dst_metric(const struct dst_entry *dst, const int metric)
 	return dst_metric_raw(dst, metric);
 }
 
-__attribute__((optimize("O0"))) static inline u32
-dst_metric_advmss(const struct dst_entry *dst)
+static inline u32 dst_metric_advmss(const struct dst_entry *dst)
 {
 	u32 advmss = dst_metric_raw(dst, RTAX_ADVMSS);
 
@@ -211,8 +209,7 @@ static inline void dst_metric_set(struct dst_entry *dst, int metric, u32 val)
 #define DST_FEATURE_MASK	(DST_FEATURE_ECN_CA)
 #define DST_FEATURE_ECN_MASK	(DST_FEATURE_ECN_CA | RTAX_FEATURE_ECN)
 
-__attribute__((optimize("O0")))  static inline u32
-dst_feature(const struct dst_entry *dst, u32 feature)
+static inline u32 dst_feature(const struct dst_entry *dst, u32 feature)
 {
 	return dst_metric(dst, RTAX_FEATURES) & feature;
 }
@@ -582,7 +579,7 @@ static inline struct net_device *dst_dev(const struct dst_entry *dst)
 	return READ_ONCE(dst->dev);
 }
 
-__attribute__((optimize("O0")))  static inline struct net_device *dst_dev_rcu(const struct dst_entry *dst)
+static inline struct net_device *dst_dev_rcu(const struct dst_entry *dst)
 {
 	return rcu_dereference(dst->dev_rcu);
 }
@@ -597,7 +594,7 @@ static inline struct net_device *skb_dst_dev(const struct sk_buff *skb)
 	return dst_dev(skb_dst(skb));
 }
 
-__attribute__((optimize("O0"))) static inline struct net_device *skb_dst_dev_rcu(const struct sk_buff *skb)
+static inline struct net_device *skb_dst_dev_rcu(const struct sk_buff *skb)
 {
 	return dst_dev_rcu(skb_dst(skb));
 }
@@ -607,7 +604,7 @@ static inline struct net *skb_dst_dev_net(const struct sk_buff *skb)
 	return dev_net(skb_dst_dev(skb));
 }
 
-__attribute__((optimize("O0"))) static inline struct net *skb_dst_dev_net_rcu(const struct sk_buff *skb)
+static inline struct net *skb_dst_dev_net_rcu(const struct sk_buff *skb)
 {
 	return dev_net_rcu(skb_dst_dev_rcu(skb));
 }

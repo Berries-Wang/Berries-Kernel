@@ -221,7 +221,7 @@ static int tcp_v4_pre_connect(struct sock *sk, struct sockaddr_unsized *uaddr,
 /**
  * This will initiate an outgoing connection. 
  * <pre>
- * /**
+ * 
  * TCP 连接的核心数据结构
  * (在 inet_connection_sock（介于 inet_sock 和 tcp_sock 之间，提供面向连接协议的通用机制）之上，专门存放 TCP 协议独有的状态)
  * 
@@ -2114,11 +2114,48 @@ static void tcp_v4_fill_cb(struct sk_buff *skb, const struct iphdr *iph,
 			skb->tstamp || skb_hwtstamps(skb)->hwtstamp;
 }
 
-/*
+/**
+ * 
  *	From tcp_input.c
+ *
+ * <pre>
+ * 调用堆栈:
+ * (1) call path to tcp_v4_rcv        (from GDB bt, caller -> callee)
+ * 
+ *  softirq entry   call_on_irq_stack -> ____do_softirq -> __do_softirq
+ *                  -> handle_softirqs
+ *  napi poll       net_rx_action -> napi_poll -> __napi_poll
+ *                  -> virtnet_poll -> virtqueue_napi_complete
+ *                  -> napi_complete_done
+ *  gro flush       gro_flush_normal -> gro_normal_list
+ *  net core rx     netif_receive_skb_list_internal
+ *                  -> __netif_receive_skb_list -> __netif_receive_skb_list_core
+ *                  -> __netif_receive_skb_list_ptype
+ *  ip rx           ip_list_rcv -> ip_sublist_rcv -> ip_list_rcv_finish
+ *                  -> ip_sublist_rcv_finish -> dst_input -> ip_local_deliver
+ *  netfilter       NF_HOOK -> ip_local_deliver_finish
+ *  l4 dispatch     ip_protocol_deliver_rcu -> tcp_v4_rcv
+ * 
+ * (2) how the skb is allocated       (virtio_net.c, not visible in the bt)
+ * 
+ *  virtnet_poll   (RX phase, runs BEFORE virtqueue_napi_complete above)
+ *   -> virtnet_receive -> virtnet_receive_packets -> receive_buf
+ *      -> receive_mergeable -> page_to_skb
+ *          -> virtnet_build_skb -> build_skb      <== skb struct allocated
+ *          -> or napi_alloc_skb
+ *      -> virtnet_receive_done -> napi_gro_receive
+ *          -> skb parked in napi->gro.rx_list, then flushed as in (1)
+ * 
+ * > - **(1) 调用路径**：由 bt 整理，自上而下是调用顺序。`gro_normal_list` 和 `NF_HOOK` 在 bt 里各出现两次（内联帧），这里各合并成一个。
+ * > - **(2) skb 分配**：分配发生在 `virtnet_poll` 的收包阶段，早于 bt 里的 `virtqueue_napi_complete`，所以 bt 中看不到。skb 结构体由 `build_skb()` 分配（经 `virtnet_build_skb()`），或者走 `page_to_skb()` 里的 `napi_alloc_skb()`；单看 bt 分不出这次走的是哪条。
+ * > - **分配后怎么到 `tcp_v4_rcv`**：`napi_gro_receive()` 把 skb 交给 GRO，没被合并的挂在 `napi->gro.rx_list` 上，再由 `gro_normal_list()` 把整条链表往上送，到 `dst_input()` 才变成单个 skb。
+ * > - (2) 画的是 mergeable buffer 路径；`receive_big()` 同样经 `page_to_skb()`，`receive_small_build_skb()` 则直接调 `virtnet_build_skb()`。
+ * 
+ * </pre>
+ *
+ * 
  */
-
-__attribute__((optimize("O0"))) int tcp_v4_rcv(struct sk_buff *skb)
+int tcp_v4_rcv(struct sk_buff *skb)
 {
 	struct net *net = dev_net_rcu(skb->dev);
 	enum skb_drop_reason drop_reason;

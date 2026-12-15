@@ -103,7 +103,7 @@ struct rtable {
  * skb_rtable - Returns the skb &rtable
  * @skb: buffer
  */
-__attribute__((optimize("O0"))) static inline struct rtable *skb_rtable(const struct sk_buff *skb)
+static inline struct rtable *skb_rtable(const struct sk_buff *skb)
 {
 	return dst_rtable(skb_dst(skb));
 }
@@ -296,7 +296,7 @@ int fib_dump_info_fnhe(struct sk_buff *skb, struct netlink_callback *cb,
 		       u32 table_id, struct fib_info *fi,
 		       int *fa_index, int fa_start, unsigned int flags);
 
-__attribute__((optimize("O0"))) static inline void ip_rt_put(struct rtable *rt)
+static inline void ip_rt_put(struct rtable *rt)
 {
 	/* dst_release() accepts a NULL parameter.
 	 * We rely on dst being first structure in struct rtable
@@ -359,7 +359,7 @@ static inline void ip_route_connect_init(struct flowi4 *fl4, __be32 dst,
  * -> 源 IP 和目的 IP
  * -> 路由条目 rt：返回最终用于发送数据包的 struct rtable，包含出接口、下一跳、MTU 等信息。
  */
-__attribute__((optimize("O0"))) static inline struct rtable *ip_route_connect(struct flowi4 *fl4, __be32 dst,
+static inline struct rtable *ip_route_connect(struct flowi4 *fl4, __be32 dst,
 					      __be32 src, int oif, u8 protocol,
 					      __be16 sport, __be16 dport,
 					      const struct sock *sk)
@@ -380,7 +380,7 @@ __attribute__((optimize("O0"))) static inline struct rtable *ip_route_connect(st
 	return ip_route_output_flow(net, fl4, sk);
 }
 
-__attribute__((optimize("O0"))) static inline struct rtable *ip_route_newports(struct flowi4 *fl4, struct rtable *rt,
+static inline struct rtable *ip_route_newports(struct flowi4 *fl4, struct rtable *rt,
 					       __be16 orig_sport, __be16 orig_dport,
 					       __be16 sport, __be16 dport,
 					       const struct sock *sk)
@@ -404,7 +404,7 @@ __attribute__((optimize("O0"))) static inline struct rtable *ip_route_newports(s
  *   - 防火墙/Netfilter：基于入站接口做过滤规则（如 iptables -i eth0）。
  *   - VRF/L3 Master：区分数据包属于哪个 L3 域
  */
-__attribute__((optimize("O0"))) static inline int inet_iif(const struct sk_buff *skb)
+static inline int inet_iif(const struct sk_buff *skb)
 {
 	struct rtable *rt = skb_rtable(skb);
 

@@ -186,7 +186,7 @@ bool ip_call_ra_chain(struct sk_buff *skb)
 
 INDIRECT_CALLABLE_DECLARE(int udp_rcv(struct sk_buff *));
 INDIRECT_CALLABLE_DECLARE(int tcp_v4_rcv(struct sk_buff *));
-void ip_protocol_deliver_rcu(struct net *net, struct sk_buff *skb, int protocol)
+__attribute__((optimize("O0"))) void ip_protocol_deliver_rcu(struct net *net, struct sk_buff *skb, int protocol)
 {
 	const struct net_protocol *ipprot;
 	int raw, ret;
@@ -204,8 +204,7 @@ resubmit:
 			}
 			nf_reset_ct(skb);
 		}
-		ret = INDIRECT_CALL_2(ipprot->handler, tcp_v4_rcv, udp_rcv,
-				      skb);
+		ret = INDIRECT_CALL_2(ipprot->handler, tcp_v4_rcv, udp_rcv, skb);
 		if (ret < 0) {
 			protocol = -ret;
 			goto resubmit;
@@ -226,7 +225,7 @@ resubmit:
 	}
 }
 
-static int ip_local_deliver_finish(struct net *net, struct sock *sk, struct sk_buff *skb)
+__attribute__((optimize("O0"))) static int ip_local_deliver_finish(struct net *net, struct sock *sk, struct sk_buff *skb)
 {
 	if (unlikely(skb_orphan_frags_rx(skb, GFP_ATOMIC))) {
 		__IP_INC_STATS(net, IPSTATS_MIB_INDISCARDS);
@@ -247,7 +246,7 @@ static int ip_local_deliver_finish(struct net *net, struct sock *sk, struct sk_b
 /*
  * 	Deliver IP Packets to the higher protocol layers.
  */
-int ip_local_deliver(struct sk_buff *skb)
+__attribute__((optimize("O0"))) int ip_local_deliver(struct sk_buff *skb)
 {
 	/*
 	 *	Reassemble IP fragments.
@@ -319,7 +318,16 @@ static bool ip_can_use_hint(const struct sk_buff *skb, const struct iphdr *iph,
 	       ip_hdr(hint)->tos == iph->tos;
 }
 
-static int tcp_v4_early_demux(struct sk_buff *skb)
+/**
+ * tcp_v4_early_demux() 是 TCP 提前解复用：在 IP 层收包时就用四元组查到报文所属的 TCP socket，把它和该 socket 缓存的路由直接挂到 skb 上，让后面的路由查找和 TCP 层的 socket 查找都能省掉。
+ * 
+ * 
+ * 
+ * 
+ * 
+ * 
+ */
+__attribute__((optimize("O0"))) static int tcp_v4_early_demux(struct sk_buff *skb)
 {
 	struct net *net = dev_net_rcu(skb->dev);
 	const struct iphdr *iph;
@@ -334,7 +342,7 @@ static int tcp_v4_early_demux(struct sk_buff *skb)
 		return 0;
 
 	iph = ip_hdr(skb);
-	th = tcp_hdr(skb);
+	th =  tcp_hdr(skb);
 
 	if (th->doff < sizeof(struct tcphdr) / 4)
 		return 0;
@@ -358,7 +366,13 @@ static int tcp_v4_early_demux(struct sk_buff *skb)
 	return 0;
 }
 
-static int ip_rcv_finish_core(struct net *net,
+/**
+ * <pre>
+ * 调用堆栈:
+ * 
+ * </pre>
+ */
+__attribute__((optimize("O0"))) static int ip_rcv_finish_core(struct net *net,
 			      struct sk_buff *skb, struct net_device *dev,
 			      const struct sk_buff *hint)
 {
@@ -475,7 +489,20 @@ drop_error:
 	goto drop;
 }
 
-static int ip_rcv_finish(struct net *net, struct sock *sk, struct sk_buff *skb)
+/**
+ * ip_rcv()                                                 ip_input.c:615
+ *  └─ NF_HOOK(NF_INET_PRE_ROUTING, …, ip_rcv_finish)       ip_input.c:624
+ *       └─ ip_rcv_finish()                                 ip_input.c:490
+ *            ├─ ip_rcv_finish_core()                       ip_input.c:502  → 返回 NET_RX_SUCCESS(:478)
+ *            └─ dst_input(skb)                             ip_input.c:504
+ *                 └─ skb_dst(skb)->input ──► ip_local_deliver()                route.c:1668 挂上
+ *                      └─ NF_HOOK(NF_INET_LOCAL_IN, …, ip_local_deliver_finish)   ip_input.c:262
+ *                           └─ ip_local_deliver_finish()   ip_input.c:229
+ *                                └─ ip_protocol_deliver_rcu(net, skb, iph->protocol)   ip_input.c:241
+ *                                     └─ inet_protos[6]->handler ──► tcp_v4_rcv()      af_inet.c:1939 注册
+ *                                                                           tcp_ipv4.c:2128
+ */
+__attribute__((optimize("O0"))) static int ip_rcv_finish(struct net *net, struct sock *sk, struct sk_buff *skb)
 {
 	struct net_device *dev = skb->dev;
 	int ret;
@@ -488,15 +515,16 @@ static int ip_rcv_finish(struct net *net, struct sock *sk, struct sk_buff *skb)
 		return NET_RX_SUCCESS;
 
 	ret = ip_rcv_finish_core(net, skb, dev, NULL);
-	if (ret != NET_RX_DROP)
+	if (ret != NET_RX_DROP) {
 		ret = dst_input(skb);
+	}
 	return ret;
 }
 
 /*
  * 	Main IP Receive routine.
  */
-static struct sk_buff *ip_rcv_core(struct sk_buff *skb, struct net *net)
+__attribute__((optimize("O0"))) static struct sk_buff *ip_rcv_core(struct sk_buff *skb, struct net *net)
 {
 	const struct iphdr *iph;
 	int drop_reason;
@@ -597,10 +625,37 @@ out:
 	return NULL;
 }
 
-/*
- * IP receive entry point
+/**
+ *  IP receive entry point
+ *|  ip_rcv()：谁注册、谁调用、skb 从哪来
+ *| 
+ *|  【注册】
+ *|  inet_init() → dev_add_pack(&ip_packet_type)  af_inet.c → dev.c   .func = ip_rcv，挂进全局哈希表 ptype_base
+ *| 
+ *|  【来源 A：物理网卡】
+ *|  igb_msix_ring() → napi_schedule()            igb_main.c   挂 poll_list，触发 NET_RX_SOFTIRQ
+ *|        ↓ 软中断
+ *|  net_rx_action()                              dev.c
+ *|   └─ napi_poll() → __napi_poll() → n->poll()
+ *|        └─ igb_poll()                          igb_main.c
+ *|             └─ igb_clean_rx_irq()             igb_main.c
+ *|                  ├─ napi_alloc_skb()          skbuff.c     ← skb 在这里分配
+ *|                  ├─ eth_type_trans()          eth.c        ← skb->protocol = 0x0800
+ *|                  └─ napi_gro_receive()        gro.c
+ *|                       └─ gro_normal_list()    gro.h
+ *|                            └─ netif_receive_skb_list_internal()   dev.c
+ *| 
+ *|  【来源 B：loopback】
+ *|  loopback_xmit() → __netif_rx() → enqueue_to_backlog()   loopback.c → dev.c   排入本 CPU 的 backlog 队列
+ *|        ↓ 软中断（同一个 net_rx_action）
+ *|  process_backlog() → __netif_receive_skb()    dev.c
+ *| 
+ *|  【汇合 + 调用】
+ *|  __netif_receive_skb_core()                   dev.c        按 skb->protocol 在 ptype_base 找到 ip_packet_type
+ *|   └─ ip_list_rcv()（批量路径，list_func）  或  ip_rcv()（单包路径，func）
+ *|  
  */
-int ip_rcv(struct sk_buff *skb, struct net_device *dev, struct packet_type *pt,
+__attribute__((optimize("O0"))) int ip_rcv(struct sk_buff *skb, struct net_device *dev, struct packet_type *pt,
 	   struct net_device *orig_dev)
 {
 	struct net *net = dev_net(dev);

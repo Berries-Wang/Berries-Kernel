@@ -423,7 +423,7 @@ static inline struct sock *inet_lookup_established(struct net *net,
  * @param refcounted
  * @return
  */
-__attribute__((optimize("O0"))) static inline struct sock *__inet_lookup(struct net *net,
+static inline struct sock *__inet_lookup(struct net *net,
 					 struct sk_buff *skb, int doff,
 					 const __be32 saddr, const __be16 sport,
 					 const __be32 daddr, const __be16 dport,
@@ -443,7 +443,7 @@ __attribute__((optimize("O0"))) static inline struct sock *__inet_lookup(struct 
 				      sport, daddr, hnum, dif, sdif);
 }
 
-__attribute__((optimize("O0"))) static inline struct sock *inet_lookup(struct net *net,
+static inline struct sock *inet_lookup(struct net *net,
 				       struct sk_buff *skb, int doff,
 				       const __be32 saddr, const __be16 sport,
 				       const __be32 daddr, const __be16 dport,
@@ -460,8 +460,18 @@ __attribute__((optimize("O0"))) static inline struct sock *inet_lookup(struct ne
 	return sk;
 }
 
-__attribute__((optimize("O0"))) static inline
-struct sock *inet_steal_sock(struct net *net, struct sk_buff *skb, int doff,
+/**
+ * 
+ * 
+ * @param net    网络命名空间
+ * @param doff   TCP 头部偏移量，即TCP头部大小 (TCP 头部到哪里结束、数据从哪里开始)
+ * @param saddr  源IP地址
+ * @param daddr  目标IP地址
+ * @param sport  源端口
+ * @param dport  目标端口
+ * @param ehashfn  哈希函数指针
+ */
+static inline struct sock *inet_steal_sock(struct net *net, struct sk_buff *skb, int doff,
 			     const __be32 saddr, const __be16 sport,
 			     const __be32 daddr, const __be16 dport,
 			     bool *refcounted, inet_ehashfn_t *ehashfn)
@@ -512,7 +522,7 @@ struct sock *inet_steal_sock(struct net *net, struct sk_buff *skb, int doff,
  * @param refcounted 
  * @return
  */
-__attribute__((optimize("O0"))) static inline struct sock *__inet_lookup_skb(struct sk_buff *skb,
+static inline struct sock *__inet_lookup_skb(struct sk_buff *skb,
 					     int doff,
 					     const __be16 sport,
 					     const __be16 dport,
@@ -522,6 +532,7 @@ __attribute__((optimize("O0"))) static inline struct sock *__inet_lookup_skb(str
 	// 在 RCU 读锁保护下，获取该 skb 路由目的设备（dst->dev）所属的网络命名空间（struct net *）
 	struct net *net = skb_dst_dev_net_rcu(skb);
 	const struct iphdr *iph = ip_hdr(skb);
+	// 通用套接字(与协议无关)
 	struct sock *sk;
 
 	sk = inet_steal_sock(net, skb, doff, iph->saddr, sport, iph->daddr, dport,
@@ -536,7 +547,7 @@ __attribute__((optimize("O0"))) static inline struct sock *__inet_lookup_skb(str
 			     refcounted);
 }
 
-__attribute__((optimize("O0"))) static inline void sk_daddr_set(struct sock *sk, __be32 addr)
+static inline void sk_daddr_set(struct sock *sk, __be32 addr)
 {
 	sk->sk_daddr = addr; /* alias of inet_daddr */
 #if IS_ENABLED(CONFIG_IPV6)
@@ -544,7 +555,7 @@ __attribute__((optimize("O0"))) static inline void sk_daddr_set(struct sock *sk,
 #endif
 }
 
-__attribute__((optimize("O0"))) static inline void sk_rcv_saddr_set(struct sock *sk, __be32 addr)
+static inline void sk_rcv_saddr_set(struct sock *sk, __be32 addr)
 {
 	sk->sk_rcv_saddr = addr; /* alias of inet_rcv_saddr */
 #if IS_ENABLED(CONFIG_IPV6)

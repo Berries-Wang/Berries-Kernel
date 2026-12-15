@@ -223,8 +223,10 @@ void nf_hook_slow_list(struct list_head *head, struct nf_hook_state *state,
  *	Returns 1 if the hook has allowed the packet to pass.  The function
  *	okfn must be invoked by the caller in this case.  Any other return
  *	value indicates the packet has been consumed by the hook.
+ * (如果该 hook 允许数据包通过，则返回 1。在这种情况下，调用者必须调用 okfn 函数。
+ * 任何其他返回值都表示该数据包已被该 hook 消费（处理掉）。)
  */
-static inline int nf_hook(u_int8_t pf, unsigned int hook, struct net *net,
+__attribute__((optimize("O0"))) static inline int nf_hook(u_int8_t pf, unsigned int hook, struct net *net,
 			  struct sock *sk, struct sk_buff *skb,
 			  struct net_device *indev, struct net_device *outdev,
 			  int (*okfn)(struct net *, struct sock *, struct sk_buff *))

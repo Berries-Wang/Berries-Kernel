@@ -28,7 +28,7 @@ static inline struct tcphdr *tcp_hdr(const struct sk_buff *skb)
 /**
  * TCP 头部字节数--TCP头部大小，告诉接收方:「TCP 头部到哪里结束、数据从哪里开始」
  */
-__attribute__((optimize("O0"))) static inline unsigned int __tcp_hdrlen(const struct tcphdr *th)
+static inline unsigned int __tcp_hdrlen(const struct tcphdr *th)
 {
 	return th->doff * 4;
 }
@@ -689,7 +689,7 @@ int tcp_sock_set_syncnt(struct sock *sk, int val);
 int tcp_sock_set_user_timeout(struct sock *sk, int val);
 int tcp_sock_set_maxseg(struct sock *sk, int val);
 
-__attribute__((optimize("O0"))) static inline bool dst_tcp_usec_ts(const struct dst_entry *dst)
+static inline bool dst_tcp_usec_ts(const struct dst_entry *dst)
 {
 	return dst_feature(dst, RTAX_FEATURE_TCP_USEC_TS);
 }

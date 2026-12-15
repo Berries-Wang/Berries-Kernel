@@ -375,7 +375,7 @@ static inline int compute_score(struct sock *sk, const struct net *net,
 }
 
 /**
- * inet_lookup_reuseport() - execute reuseport logic on AF_INET socket if necessary.
+ * inet_lookup_reuseport() - execute reuseport logic on AF_INET socket if necessary.(如有必要，对 AF_INET socket 执行 reuseport 逻辑)
  * @net: network namespace.
  * @sk: AF_INET socket, must be in TCP_LISTEN state for TCP or TCP_CLOSE for UDP.
  * @skb: context for a potential SK_REUSEPORT program.
@@ -389,7 +389,7 @@ static inline int compute_score(struct sock *sk, const struct net *net,
  * Return: NULL if sk doesn't have SO_REUSEPORT set, otherwise a pointer to
  *         the selected sock or an error.
  */
-struct sock *inet_lookup_reuseport(const struct net *net, struct sock *sk,
+__attribute__((optimize("O0"))) struct sock *inet_lookup_reuseport(const struct net *net, struct sock *sk,
 				   struct sk_buff *skb, int doff,
 				   __be32 saddr, __be16 sport,
 				   __be32 daddr, unsigned short hnum,
@@ -464,7 +464,7 @@ struct sock *inet_lookup_run_sk_lookup(const struct net *net,
 	return sk;
 }
 
-__attribute__((optimize("O0"))) struct sock *__inet_lookup_listener(const struct net *net,
+struct sock *__inet_lookup_listener(const struct net *net,
 				    struct sk_buff *skb, int doff,
 				    const __be32 saddr, __be16 sport,
 				    const __be32 daddr, const unsigned short hnum,
@@ -532,7 +532,7 @@ EXPORT_SYMBOL(sock_edemux);
 /**
  * 
  */
-__attribute__((optimize("O0"))) static inline struct sock *__inet_lookup_established(const struct net *net,
+__attribute__((optimize("O0"))) struct sock *__inet_lookup_established(const struct net *net,
 				       const __be32 saddr, const __be16 sport,
 				       const __be32 daddr, const u16 hnum,
 				       const int dif, const int sdif)

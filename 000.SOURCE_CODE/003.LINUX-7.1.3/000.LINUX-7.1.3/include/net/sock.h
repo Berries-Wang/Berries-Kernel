@@ -282,8 +282,7 @@ struct sk_filter;
   *	@sk_pacing_status: Pacing status (requested, handled by sch_fq) (Pacing 状态（已请求，或由 sch_fq 处理）)
   *	@sk_max_pacing_rate: Maximum pacing rate (%SO_MAX_PACING_RATE) (最大 pacing 速率（%SO_MAX_PACING_RATE）)
   *	@sk_sndbuf: size of send buffer in bytes (发送缓冲区大小，单位字节)
-  *	@sk_no_check_tx: %SO_NO_CHECK setting, set checksum in TX packets
-  *		(%SO_NO_CHECK 设置，关系到发送报文中是否设置校验和)
+  *	@sk_no_check_tx: %SO_NO_CHECK setting, set checksum in TX packets (%SO_NO_CHECK 设置，关系到发送报文中是否设置校验和)
   *	@sk_no_check_rx: allow zero checksum in RX packets (允许接收报文使用零校验和)
   *	@sk_route_caps: route capabilities (e.g. %NETIF_F_TSO) (路由能力（例如 %NETIF_F_TSO）)
   *	@sk_gso_disabled: if set, NETIF_F_GSO_MASK is forbidden. (置位后禁止使用 NETIF_F_GSO_MASK)
@@ -295,13 +294,9 @@ struct sk_filter;
   *	@sk_backlog: always used with the per-socket spinlock held (始终在持有套接字自旋锁的情况下使用)
   *	@sk_callback_lock: used with the callbacks in the end of this struct (与本结构体末尾的回调函数配合使用)
   *	@sk_error_queue: rarely used (很少使用)
-  *	@sk_prot_creator: sk_prot of original sock creator (see ipv6_setsockopt,
-  *			  IPV6_ADDRFORM for instance)
-  *		(创建该 sock 的原始 sk_prot（例如见 ipv6_setsockopt 的 IPV6_ADDRFORM）)
+  *	@sk_prot_creator: sk_prot of original sock creator (see ipv6_setsockopt,  IPV6_ADDRFORM for instance) (创建该 sock 的原始 sk_prot（例如见 ipv6_setsockopt 的 IPV6_ADDRFORM）)
   *	@sk_err: last error (最后一个错误)
-  *	@sk_err_soft: errors that don't cause failure but are the cause of a
-  *		      persistent failure not just 'timed out'
-  *		(不会导致操作失败、但属于持续性失败原因的错误，而不只是“超时”)
+  *	@sk_err_soft: errors that don't cause failure but are the cause of a  persistent failure not just 'timed out' (不会导致操作失败、但属于持续性失败原因的错误，而不只是“超时”)
   *	@sk_drops: raw/udp drops counter (raw/udp 丢包计数器)
   *	@sk_drop_counters: optional pointer to numa_drop_counters (指向 numa_drop_counters 的可选指针)
   *	@sk_ack_backlog: current listen backlog (当前监听 backlog 数量)
@@ -329,21 +324,13 @@ struct sk_filter;
   *	@sk_stamp_seq: lock for accessing sk_stamp on 32 bit architectures only (仅用于 32 位体系结构上访问 sk_stamp 的锁)
   *	@sk_tsflags: SO_TIMESTAMPING flags (SO_TIMESTAMPING 标志)
   *	@sk_bpf_cb_flags: used in bpf_setsockopt() (在 bpf_setsockopt() 中使用)
-  *	@sk_use_task_frag: allow sk_page_frag() to use current->task_frag.
-  *			   Sockets that can be used under memory reclaim should
-  *			   set this to false.
-  *		(允许 sk_page_frag() 使用 current->task_frag。
-  *		可能在内存回收路径中使用的套接字应将其置为 false)
-  *	@sk_bind_phc: SO_TIMESTAMPING bind PHC index of PTP virtual clock
-  *	              for timestamping
-  *		(SO_TIMESTAMPING：为打时间戳而绑定 PTP 虚拟时钟的 PHC 索引)
+  *	@sk_use_task_frag: allow sk_page_frag() to use current->task_frag.  Sockets that can be used under memory reclaim should  set this to false. (允许 sk_page_frag() 使用 current->task_frag。 可能在内存回收路径中使用的套接字应将其置为 false)
+  *	@sk_bind_phc: SO_TIMESTAMPING bind PHC index of PTP virtual clock for timestamping (SO_TIMESTAMPING：为打时间戳而绑定 PTP 虚拟时钟的 PHC 索引)
   *	@sk_tskey: counter to disambiguate concurrent tstamp requests (用于区分并发时间戳请求的计数器)
-  *	@sk_tx_queue_mapping_jiffies: time in jiffies of last @sk_tx_queue_mapping refresh.
-  *		(上次刷新 @sk_tx_queue_mapping 的时间，单位 jiffies)
+  *	@sk_tx_queue_mapping_jiffies: time in jiffies of last @sk_tx_queue_mapping refresh. (上次刷新 @sk_tx_queue_mapping 的时间，单位 jiffies)
   *	@sk_zckey: counter to order MSG_ZEROCOPY notifications (用于为 MSG_ZEROCOPY 通知排序的计数器)
   *	@sk_socket: Identd and reporting IO signals (用于 Identd 和 IO 信号报告)
-  *	@sk_user_data: RPC layer private data. Write-protected by @sk_callback_lock.
-  *		(RPC 层的私有数据。写操作由 @sk_callback_lock 保护)
+  *	@sk_user_data: RPC layer private data. Write-protected by @sk_callback_lock. (RPC 层的私有数据。写操作由 @sk_callback_lock 保护)
   *	@sk_frag: cached page frag (缓存的页片段)
   *	@sk_peek_off: current peek_offset value (当前的 peek_offset 值)
   *	@sk_send_head: front of stuff to transmit (待发送数据的队首)
@@ -377,9 +364,7 @@ struct sk_filter;
   *	@sk_scm_unused: unused flags for scm_recv() (scm_recv() 未使用的标志)
   *	@ns_tracker: tracker for netns reference (网络命名空间引用的跟踪器)
   *	@sk_user_frags: xarray of pages the user is holding a reference on. (用户正持有引用的页所组成的 xarray)
-  *	@sk_owner: reference to the real owner of the socket that calls
-  *		   sock_lock_init_class_and_name().
-  *		(指向调用 sock_lock_init_class_and_name() 的套接字真正属主的引用)
+  *	@sk_owner: reference to the real owner of the socket that calls  sock_lock_init_class_and_name(). (指向调用 sock_lock_init_class_and_name() 的套接字真正属主的引用)
   */
 struct sock {
 	/*

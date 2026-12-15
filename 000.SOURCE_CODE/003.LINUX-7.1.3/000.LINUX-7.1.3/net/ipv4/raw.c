@@ -160,7 +160,7 @@ static int icmp_filter(const struct sock *sk, const struct sk_buff *skb)
  * RFC 1122: SHOULD pass TOS value up to the transport layer.
  * -> It does. And not only TOS, but all IP header.
  */
-static int raw_v4_input(struct net *net, struct sk_buff *skb,
+__attribute__((optimize("O0"))) static int raw_v4_input(struct net *net, struct sk_buff *skb,
 			const struct iphdr *iph, int hash)
 {
 	int sdif = inet_sdif(skb);
@@ -197,7 +197,7 @@ static int raw_v4_input(struct net *net, struct sk_buff *skb,
 	return delivered;
 }
 
-int raw_local_deliver(struct sk_buff *skb, int protocol)
+__attribute__((optimize("O0"))) int raw_local_deliver(struct sk_buff *skb, int protocol)
 {
 	struct net *net = dev_net(skb->dev);
 

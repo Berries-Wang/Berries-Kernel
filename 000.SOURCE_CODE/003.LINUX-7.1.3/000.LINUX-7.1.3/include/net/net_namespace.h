@@ -479,7 +479,7 @@ static inline void write_pnet(possible_net_t *pnet, struct net *net)
 #endif
 }
 
-__attribute__((optimize("O0"))) static inline struct net *read_pnet(const possible_net_t *pnet)
+static inline struct net *read_pnet(const possible_net_t *pnet)
 {
 #ifdef CONFIG_NET_NS
 	return rcu_dereference_protected(pnet->net, true);
@@ -488,7 +488,7 @@ __attribute__((optimize("O0"))) static inline struct net *read_pnet(const possib
 #endif
 }
 
-__attribute__((optimize("O0"))) static inline struct net *read_pnet_rcu(const possible_net_t *pnet)
+static inline struct net *read_pnet_rcu(const possible_net_t *pnet)
 {
 #ifdef CONFIG_NET_NS
 	return rcu_dereference(pnet->net);

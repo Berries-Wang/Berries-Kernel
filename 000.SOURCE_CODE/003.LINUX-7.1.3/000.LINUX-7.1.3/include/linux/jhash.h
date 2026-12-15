@@ -147,7 +147,7 @@ static inline u32 jhash2(const u32 *k, u32 length, u32 initval)
 
 
 /* __jhash_nwords - hash exactly 3, 2 or 1 word(s) */
-__attribute__((optimize("O0"))) static inline u32 __jhash_nwords(u32 a, u32 b, u32 c, u32 initval)
+static inline u32 __jhash_nwords(u32 a, u32 b, u32 c, u32 initval)
 {
 	a += initval;
 	b += initval;

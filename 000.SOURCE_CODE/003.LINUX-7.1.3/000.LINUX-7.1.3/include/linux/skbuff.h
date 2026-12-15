@@ -1151,7 +1151,7 @@ static inline bool skb_pfmemalloc(const struct sk_buff *skb)
  *
  * Returns: skb dst_entry, regardless of reference taken or not.(skb 的 dst_entry，无论是否已获取引用)
  */
-__attribute__((optimize("O0"))) static inline struct dst_entry *skb_dst(const struct sk_buff *skb)
+static inline struct dst_entry *skb_dst(const struct sk_buff *skb)
 {
 	/* If refdst was not refcounted, check we still are in a
 	 * rcu_read_lock section
