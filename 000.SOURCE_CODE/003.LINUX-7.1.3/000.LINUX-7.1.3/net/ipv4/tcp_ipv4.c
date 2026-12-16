@@ -1877,7 +1877,7 @@ INDIRECT_CALLABLE_DECLARE(struct dst_entry *ipv4_dst_check(struct dst_entry *,
  * This is because we cannot sleep with the original spinlock
  * held.
  */
-int tcp_v4_do_rcv(struct sock *sk, struct sk_buff *skb)
+__attribute__((optimize("Og"))) int tcp_v4_do_rcv(struct sock *sk, struct sk_buff *skb)
 {
 	enum skb_drop_reason reason;
 
@@ -2158,7 +2158,7 @@ static void tcp_v4_fill_cb(struct sk_buff *skb, const struct iphdr *iph,
  *
  * 
  */
-int tcp_v4_rcv(struct sk_buff *skb)
+__attribute__((optimize("Og"))) int tcp_v4_rcv(struct sk_buff *skb)
 {
 	struct net *net = dev_net_rcu(skb->dev);
 	enum skb_drop_reason drop_reason;

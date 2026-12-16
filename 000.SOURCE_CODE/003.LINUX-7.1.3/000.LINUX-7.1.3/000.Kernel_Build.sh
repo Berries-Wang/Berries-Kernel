@@ -14,7 +14,7 @@ export CROSS_COMPILE=aarch64-none-linux-gnu-
 export PATH=${PATH}:${TOOL_CHAIN_BIN}/bin
 
 # 清理之前的编译产物
-make clean
+# make clean
 
 # 生成默认配置（基于 arm64 架构）
 #make ARCH=arm64 CROSS_COMPILE=aarch64-none-linux-gnu-  defconfig

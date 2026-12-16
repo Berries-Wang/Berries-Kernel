@@ -2766,7 +2766,7 @@ struct net *dev_net(const struct net_device *dev)
 	return read_pnet(&dev->nd_net);
 }
 
-static inline struct net *dev_net_rcu(const struct net_device *dev)
+__attribute__((optimize("Og"))) static inline struct net *dev_net_rcu(const struct net_device *dev)
 {
 	return read_pnet_rcu(&dev->nd_net);
 }

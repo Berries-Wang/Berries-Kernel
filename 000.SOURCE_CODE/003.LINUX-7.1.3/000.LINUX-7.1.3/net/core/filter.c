@@ -129,7 +129,7 @@ EXPORT_SYMBOL_GPL(copy_bpf_fprog_from_user);
  * be accepted or a drop_reason if the packet should be tossed.
  *
  */
-enum skb_drop_reason
+__attribute__((optimize("Og"))) enum skb_drop_reason
 sk_filter_trim_cap(struct sock *sk, struct sk_buff *skb, unsigned int cap)
 {
 	enum skb_drop_reason drop_reason;

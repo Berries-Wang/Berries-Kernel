@@ -579,7 +579,7 @@ static inline struct net_device *dst_dev(const struct dst_entry *dst)
 	return READ_ONCE(dst->dev);
 }
 
-static inline struct net_device *dst_dev_rcu(const struct dst_entry *dst)
+__attribute__((optimize("Og"))) static inline struct net_device *dst_dev_rcu(const struct dst_entry *dst)
 {
 	return rcu_dereference(dst->dev_rcu);
 }
@@ -604,7 +604,7 @@ static inline struct net *skb_dst_dev_net(const struct sk_buff *skb)
 	return dev_net(skb_dst_dev(skb));
 }
 
-static inline struct net *skb_dst_dev_net_rcu(const struct sk_buff *skb)
+__attribute__((optimize("Og"))) static inline struct net *skb_dst_dev_net_rcu(const struct sk_buff *skb)
 {
 	return dev_net_rcu(skb_dst_dev_rcu(skb));
 }

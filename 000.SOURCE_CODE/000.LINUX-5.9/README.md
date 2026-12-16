@@ -33,12 +33,13 @@
 ## optimized out 解决方案
 ### 单个函数优化
 ```c
-// 添加编译优化修饰: __attribute__((optimize("O0"))) 
+// 添加编译优化修饰: [ __attribute__((optimize("O0")))  ]   或者   [__attribute__((optimize("Og"))) ](优先, 因为 使用O0可能会导致编译报错,而 Og一般不会)
 __attribute__((optimize("O0")))  static __latent_entropy struct task_struct  *copy_process(
 					struct pid *pid,
 					int trace,
 					int node,
 					struct kernel_clone_args *args)
+// -Og 是 GCC 专门为调试设计的优化级别，它保留大部分调试友好性，同时不会像 O0 那样完全关闭常量传播
 ```
 ##### 修改之前效果
 ![001-optimize-O2.png](./IMGS/001-optimize-O2.png)

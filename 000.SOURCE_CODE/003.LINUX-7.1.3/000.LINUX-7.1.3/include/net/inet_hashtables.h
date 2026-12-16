@@ -526,7 +526,7 @@ static inline struct sock *inet_steal_sock(struct net *net, struct sk_buff *skb,
  * @param refcounted 
  * @return 
  */
-static inline struct sock *__inet_lookup_skb(struct sk_buff *skb,
+__attribute__((optimize("Og"))) static inline struct sock *__inet_lookup_skb(struct sk_buff *skb,
 					     int doff,
 					     const __be16 sport,
 					     const __be16 dport,
