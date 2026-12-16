@@ -88,7 +88,7 @@ static inline struct sock *req_to_sk(struct request_sock *req)
  * skb_steal_sock - steal a socket from an sk_buff
  * @skb: sk_buff to steal the socket from
  * @refcounted: is set to true if the socket is reference-counted
- * @prefetched: is set to true if the socket was assigned from bpf
+ * @prefetched: is set to true if the socket was assigned from bpf (如果套接字是由 BPF 分配的，则设为 true。)
  */
 static inline struct sock *skb_steal_sock(struct sk_buff *skb,
 					  bool *refcounted, bool *prefetched)

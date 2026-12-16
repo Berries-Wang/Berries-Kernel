@@ -531,6 +531,9 @@ EXPORT_SYMBOL(sock_edemux);
 
 /**
  * 
+ * struct sock* sk 赋值流程debug:
+ * 
+ * 
  */
 __attribute__((optimize("O0"))) struct sock *__inet_lookup_established(const struct net *net,
 				       const __be32 saddr, const __be16 sport,
@@ -547,6 +550,7 @@ __attribute__((optimize("O0"))) struct sock *__inet_lookup_established(const str
 
 	/**
 	 * 嘿嘿，这是什么?
+	 * -> 从网络命名空间查找套接字sk
 	 */
 	hashinfo = net->ipv4.tcp_death_row.hashinfo;
 	hash = inet_ehashfn(net, daddr, hnum, saddr, sport);

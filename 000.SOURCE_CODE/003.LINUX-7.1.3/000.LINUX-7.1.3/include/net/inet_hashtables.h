@@ -412,14 +412,17 @@ static inline struct sock *inet_lookup_established(struct net *net,
 }
 
 /**
+ * 根据数据包的四元组（源/目的地址、源/目的端口）以及网络设备索引，在哈希表(对应的网络命名空间)中查找与之匹配的已建立连接或监听套接字。
+ * 
  * debug 一下，每个参数是什么含义
+ * @param net 网络命名空间
  * @param skb 
- * @param doff
- * @param saddr
- * @param sport
- * @param daddr
- * @param dport
- * @param sdif
+ * @param doff TCP 头部偏移量，即TCP头部大小 (TCP 头部到哪里结束、数据从哪里开始)
+ * @param saddr 源地址
+ * @param sport 源端口
+ * @param daddr 目标地址
+ * @param dport 目标端口
+ * @param sdif  设备索引 (从 tcp_ipv4.c:tcp_v4_rcv 分析)
  * @param refcounted
  * @return
  */
@@ -461,7 +464,7 @@ static inline struct sock *inet_lookup(struct net *net,
 }
 
 /**
- * 
+ * 从sk_buff中窃取一个已被预先关联的套接字,并在必要时（针对 SO_REUSEPORT 场景）重新查找更合适的套接字
  * 
  * @param net    网络命名空间
  * @param doff   TCP 头部偏移量，即TCP头部大小 (TCP 头部到哪里结束、数据从哪里开始)
@@ -477,6 +480,7 @@ static inline struct sock *inet_steal_sock(struct net *net, struct sk_buff *skb,
 			     bool *refcounted, inet_ehashfn_t *ehashfn)
 {
 	struct sock *sk, *reuse_sk;
+	// 是不是预取场景
 	bool prefetched;
 
 	sk = skb_steal_sock(skb, refcounted, &prefetched);
@@ -520,7 +524,7 @@ static inline struct sock *inet_steal_sock(struct net *net, struct sk_buff *skb,
  * @param dport  目标端口
  * @param sdif   设备索引 (从 tcp_ipv4.c:tcp_v4_rcv 分析)
  * @param refcounted 
- * @return
+ * @return 
  */
 static inline struct sock *__inet_lookup_skb(struct sk_buff *skb,
 					     int doff,
@@ -529,12 +533,16 @@ static inline struct sock *__inet_lookup_skb(struct sk_buff *skb,
 					     const int sdif,
 					     bool *refcounted)
 {
-	// 在 RCU 读锁保护下，获取该 skb 路由目的设备（dst->dev）所属的网络命名空间（struct net *）
+	/**
+	 * 在 RCU 读锁保护下，获取该 skb 路由目的设备（dst->dev）所属的网络命名空间（struct net *）
+	 * struct sock * , [计算路径:「skb->_skb_refdst」 -> 得到「(struct dst_entry *)」,取 dev_rcu -> 得到「struct net_device *」,取 nd_net -> 得到「struct net*」]
+	 */
 	struct net *net = skb_dst_dev_net_rcu(skb);
 	const struct iphdr *iph = ip_hdr(skb);
 	// 通用套接字(与协议无关)
 	struct sock *sk;
-
+    
+	// 从sk_buff中窃取一个已被预先关联的套接字
 	sk = inet_steal_sock(net, skb, doff, iph->saddr, sport, iph->daddr, dport,
 			     refcounted, inet_ehashfn);
 	if (IS_ERR(sk))
@@ -542,6 +550,8 @@ static inline struct sock *__inet_lookup_skb(struct sk_buff *skb,
 	if (sk)
 		return sk;
 
+	
+	// 常规的哈希查找(从struct net* ,即网络命名空间)
 	return __inet_lookup(net, skb, doff, iph->saddr, sport,
 			     iph->daddr, dport, inet_iif(skb), sdif,
 			     refcounted);

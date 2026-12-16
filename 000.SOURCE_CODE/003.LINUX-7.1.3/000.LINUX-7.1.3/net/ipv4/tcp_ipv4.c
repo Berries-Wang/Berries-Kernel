@@ -2119,7 +2119,7 @@ static void tcp_v4_fill_cb(struct sk_buff *skb, const struct iphdr *iph,
  *	From tcp_input.c
  *
  * <pre>
- * 调用堆栈:
+ * 调用堆栈:(QEMU virtio-net 收包路径,即虚拟机收包路径,非物理机收包路径)
  * (1) call path to tcp_v4_rcv        (from GDB bt, caller -> callee)
  * 
  *  softirq entry   call_on_irq_stack -> ____do_softirq -> __do_softirq
@@ -2151,6 +2151,9 @@ static void tcp_v4_fill_cb(struct sk_buff *skb, const struct iphdr *iph,
  * > - **分配后怎么到 `tcp_v4_rcv`**：`napi_gro_receive()` 把 skb 交给 GRO，没被合并的挂在 `napi->gro.rx_list` 上，再由 `gro_normal_list()` 把整条链表往上送，到 `dst_input()` 才变成单个 skb。
  * > - (2) 画的是 mergeable buffer 路径；`receive_big()` 同样经 `page_to_skb()`，`receive_small_build_skb()` 则直接调 `virtnet_build_skb()`。
  * 
+ * 
+ * 
+ * 调用堆栈:(物理网卡:) 「待补充」
  * </pre>
  *
  * 
@@ -2206,6 +2209,9 @@ int tcp_v4_rcv(struct sk_buff *skb)
 	th = (const struct tcphdr *)skb->data; // 非冗余操作
 	iph = ip_hdr(skb);
 lookup:
+    /**
+	 * struct sock* sk 套接字挂载在哪里? -> 网络命名空间(struct net *)
+	 */
 	sk = __inet_lookup_skb(skb, __tcp_hdrlen(th), th->source,
 			       th->dest, sdif, &refcounted);
 	if (!sk)

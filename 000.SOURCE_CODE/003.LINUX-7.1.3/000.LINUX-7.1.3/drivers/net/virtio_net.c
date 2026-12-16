@@ -832,7 +832,10 @@ static struct sk_buff *virtnet_build_skb(void *buf, unsigned int buflen,
 	return skb;
 }
 
-/* Called from bottom half context */
+/** 
+ * Called from bottom half context
+ * (将存储在内存页(struct page)中的网络数据封装成 Linux 网络协议栈能够处理的网络数据包(struct sk_buff)，供后续网络协议栈处理)
+ */
 static struct sk_buff *page_to_skb(struct virtnet_info *vi,
 				   struct receive_queue *rq,
 				   struct page *page, unsigned int offset,

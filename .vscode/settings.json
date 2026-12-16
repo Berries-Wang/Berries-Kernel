@@ -12,5 +12,8 @@
     "*.h": "c",
     "*.c": "c"
   },
-  "cmake.sourceDirectory": "/Volumes/WORK_SPACE_PLUS/OPEN_SOURCE/Berries-Kernel/015.STU-CODE/000.NVIDIA_GPU_CUDA"
+  "cmake.sourceDirectory": "/Volumes/WORK_SPACE_PLUS/OPEN_SOURCE/Berries-Kernel/015.STU-CODE/000.NVIDIA_GPU_CUDA",
+  "github.copilot.enable": {
+    "*": false
+  }
 }

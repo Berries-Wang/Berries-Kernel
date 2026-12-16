@@ -324,8 +324,6 @@ static bool ip_can_use_hint(const struct sk_buff *skb, const struct iphdr *iph,
  * 
  * 
  * 
- * 
- * 
  */
 __attribute__((optimize("O0"))) static int tcp_v4_early_demux(struct sk_buff *skb)
 {
@@ -334,18 +332,20 @@ __attribute__((optimize("O0"))) static int tcp_v4_early_demux(struct sk_buff *sk
 	const struct tcphdr *th;
 	struct sock *sk;
 
-	if (skb->pkt_type != PACKET_HOST)
+	if (skb->pkt_type != PACKET_HOST) {
 		return 0;
+	}
 
-	if (!pskb_may_pull(skb, skb_transport_offset(skb) +
-				sizeof(struct tcphdr)))
+	if (!pskb_may_pull(skb, skb_transport_offset(skb) + sizeof(struct tcphdr))) {
 		return 0;
+	}
 
 	iph = ip_hdr(skb);
 	th =  tcp_hdr(skb);
 
-	if (th->doff < sizeof(struct tcphdr) / 4)
+	if (th->doff < sizeof(struct tcphdr) / 4) {
 		return 0;
+	}
 
 	sk = __inet_lookup_established(net, iph->saddr, th->source,
 				       iph->daddr, ntohs(th->dest),
@@ -354,13 +354,18 @@ __attribute__((optimize("O0"))) static int tcp_v4_early_demux(struct sk_buff *sk
 		skb->sk = sk;
 		skb->destructor = sock_edemux;
 		if (sk_fullsock(sk)) {
+			/**
+			 * sk->sk_rx_dst 哪来的?
+			 */
 			struct dst_entry *dst = rcu_dereference(sk->sk_rx_dst);
 
-			if (dst)
+			if (dst) {
 				dst = dst_check(dst, 0);
-			if (dst &&
-			    sk->sk_rx_dst_ifindex == skb->skb_iif)
+			}
+
+			if (dst && sk->sk_rx_dst_ifindex == skb->skb_iif) {
 				skb_dst_set_noref(skb, dst);
+			}
 		}
 	}
 	return 0;
