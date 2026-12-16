@@ -45,7 +45,9 @@ struct saved_syn {
 	u8 data[];
 };
 
-/* struct request_sock - mini sock to represent a connection request
+/** 
+ * struct request_sock - mini sock to represent a connection request
+ * (一个用于表示连接请求的轻量级套接字结构)
  */
 struct request_sock {
 	struct sock_common		__req_common;

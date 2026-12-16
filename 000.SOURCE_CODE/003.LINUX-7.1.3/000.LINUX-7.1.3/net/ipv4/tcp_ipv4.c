@@ -2220,7 +2220,12 @@ lookup:
 	if (sk->sk_state == TCP_TIME_WAIT)
 		goto do_time_wait;
 
+	/**
+	 * 
+	 * 
+	 */
 	if (sk->sk_state == TCP_NEW_SYN_RECV) {
+		// 表示连接请求的轻量级套接字结构
 		struct request_sock *req = inet_reqsk(sk);
 		bool req_stolen = false;
 		struct sock *nsk;
@@ -2335,6 +2340,11 @@ process:
 
 	skb->dev = NULL;
 
+	/**
+	 * 
+	 * 「连接方」发起TCP连接到「被连接方」, 在这个if中，「被连接方」会回复SYN+ACK
+	 * 
+	 */
 	if (sk->sk_state == TCP_LISTEN) {
 		ret = tcp_v4_do_rcv(sk, skb);
 		goto put_and_return;

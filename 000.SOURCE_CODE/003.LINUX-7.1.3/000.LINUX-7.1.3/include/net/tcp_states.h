@@ -27,6 +27,7 @@
  * @param TCP_LISTEN         监听状态：服务器调用 listen() 后进入，等待客户端连接请求
  * @param TCP_CLOSING        双方同时关闭：双方几乎同时发送 FIN 时的特殊状态， 等待对方对 FIN 的 ACK。现为有效状态
  * @param TCP_NEW_SYN_RECV   新收到 SYN（半连接）：Linux 内核特有优化状态，用于 SYN 队列中尚未完成三次握手的连接
+ *                           [待debug]-> 「连接方」向「被连接方」发起TCP连接,「被连接方」收到客户端SYN后,新创建的请求套接字（request_sock）其内部状态被设置为 TCP_NEW_SYN_RECV，而非 TCP_SYN_RECV
  * @param TCP_BOUND_INACTIVE 已绑定但未激活（伪状态）：非真正的 TCP 协议状态， 仅为 inet_diag 诊断工具显示使用
  * @param TCP_MAX_STATES     状态总数：哨兵值，必须放在最后
  */
