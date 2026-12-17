@@ -2307,7 +2307,7 @@ lookup:
 	 * 场景1(GDB + WireShark)：
 	 * 
 	 * A --SYN--> B
-	 * B --SYN+ACK--> A , [在这一步，B的状态就是TCP_NEW_SYN_RECV]
+	 * B --SYN+ACK--> A , [在这一步握手之后，B的状态就会变成TCP_NEW_SYN_RECV]
 	 * A --ACK--> B   , [然后在这个阶段，给 tcp_v4_rcv 断点，就会进入下面这个if]
 	 * 
 	 * <p>
