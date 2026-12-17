@@ -2302,6 +2302,15 @@ lookup:
 
 	/**
 	 * 
+	 * 什么时候可能是 [TCP_NEW_SYN_RECV] 呢?
+	 * <p>
+	 * 场景1(GDB + WireShark)：
+	 * 
+	 * A --SYN--> B
+	 * B --SYN+ACK--> A , [在这一步，B的状态就是TCP_NEW_SYN_RECV]
+	 * A --ACK--> B   , [然后在这个阶段，给 tcp_v4_rcv 断点，就会进入下面这个if]
+	 * 
+	 * <p>
 	 * 
 	 */
 	if (sk->sk_state == TCP_NEW_SYN_RECV) {

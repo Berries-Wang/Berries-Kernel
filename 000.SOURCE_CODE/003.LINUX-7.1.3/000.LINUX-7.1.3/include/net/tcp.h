@@ -1047,6 +1047,37 @@ static inline u32 tcp_rsk_tsval(const struct tcp_request_sock *treq)
 
 #define tcp_flag_byte(th) (((u_int8_t *)th)[13])
 
+/**
+ * TCP 标志位 (TCPHDR_*)
+ *
+ * TCPHDR_* 是各标志在 16 比特 "TCP 标志字"里的位号 BIT(n)。标志字 = 首部第 12 字节(高字节) + 第 13 字节(低字节)：
+ * 接收时用 tcp_flags_ntohs(th) 取出，再 & TCPHDR_FLAGS_MASK (0x1FF) 滤掉 Data Offset / Reserved 位，结果存入
+ * TCP_SKB_CB(skb)->tcp_flags，协议栈内判断标志都用下面这些宏。
+ *
+ *        bit 15..9    8  7  6  5  4  3  2  1  0    <- BIT() 位号
+ *    +---------+-----+--+--+--+--+--+--+--+--+--+
+ *    |   Data  |     |  |C |E |U |A |P |R |S |F |
+ *    |  Offset |Rsvd |AE|W |C |R |C |S |S |Y |I |
+ *    |         |     |  |R |E |G |K |H |T |N |N |
+ *    +---------+-----+--+--+--+--+--+--+--+--+--+
+ *     <----- byte 12 --><------- byte 13 ------->
+ *
+ *  标志    BIT   值        线上位置          全称                          含义
+ *  ------  ----  --------  ----------------  ----------------------------  ------------------------------------------
+ *  FIN     0     0x0001    byte[13] bit 0    Finish                        结束。发送端本方向的数据已发完，请求关闭连接（半关闭）；两个方向各发一次 FIN，即"四次挥手"；抓包中常见 0x011 (FIN+ACK)。RFC 793
+ *  SYN     1     0x0002    byte[13] bit 1    Synchronize sequence numbers  同步序号。建立连接时用来同步双方的初始序列号 ISN，只出现在握手的前两个报文：0x002 (SYN)、0x012 (SYN+ACK)。RFC 793
+ *  RST     2     0x0004    byte[13] bit 2    Reset                         复位。强制中止连接：端口没有监听时拒绝连接，或收到非法报文时断开，不走挥手流程；抓包中常见 0x004 (RST)、0x014 (RST+ACK)。RFC 793
+ *  PSH     3     0x0008    byte[13] bit 3    Push                          推送。提示接收端立即把数据交给应用层，不要等接收缓冲区填满；携带数据的报文通常是 0x018 (PSH+ACK)。RFC 793
+ *  ACK     4     0x0010    byte[13] bit 4    Acknowledgment                确认。置 1 时"确认号"字段才有效；除第一个 SYN 外，建立连接后的报文都带 ACK，所以其它标志几乎总是和它一起出现 (0x010)。RFC 793
+ *  URG     5     0x0020    byte[13] bit 5    Urgent                        紧急。置 1 时"紧急指针"字段有效，指出本报文段开头有多少字节的紧急数据；实际很少使用。RFC 793
+ *  ECE     6     0x0040    byte[13] bit 6    ECN-Echo                      ECN 回声 (ECN-Echo)。SYN 中置 1 表示本端支持 ECN；数据报文中置 1 表示收到了被标记为 CE 的报文，通知发送方降低发送速率。RFC 3168
+ *  CWR     7     0x0080    byte[13] bit 7    Congestion Window Reduced     拥塞窗口已减小 (Congestion Window Reduced)。发送方收到 ECE 后置 1，表示已把拥塞窗口 cwnd 减小；SYN 中和 ECE 一起置 1 表示协商使用 ECN。RFC 3168
+ *  AE      8     0x0100    byte[12] bit 0    Accurate ECN                  精确 ECN (Accurate ECN)。SYN 中在 ECE+CWR 的基础上再置 1 表示协商 AccECN（见 tcp_ecn_send_syn()）；协商成功后 AE/ECE/CWR 三位合起来作为 3 比特的 ACE 计数器 (TCPHDR_ACE)。该位置原为 RFC 3540 的 NS 位。draft-ietf-tcpm-accurate-ecn
+ *
+ * -> 三次握手: SYN -> SYN+ACK -> ACK     四次挥手: FIN+ACK -> ACK -> FIN+ACK -> ACK
+ * -> 线上位置的 bit 编号以最低位 (LSB) 为 0。"值"是标志字(第 12、13 字节拼成的 16 位数)里的值，低 8 位就是第 13 字节的值。
+ * -> 上面的 tcp_flag_byte(th) 只取第 13 字节，用 & TCPHDR_xxx 判断标志时拿不到 AE；要看 AE 得用 tcp_flags_ntohs()。
+ */
 #define TCPHDR_FIN	BIT(0)
 #define TCPHDR_SYN	BIT(1)
 #define TCPHDR_RST	BIT(2)
