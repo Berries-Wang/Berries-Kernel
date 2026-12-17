@@ -1841,7 +1841,10 @@ put_and_exit:
 	goto exit;
 }
 
-static struct sock *tcp_v4_cookie_check(struct sock *sk, struct sk_buff *skb)
+/**
+ * 进入哪一个流程? 返回值是不是和sk一致?
+ */
+__attribute__((optimize("Og"))) static struct sock *tcp_v4_cookie_check(struct sock *sk, struct sk_buff *skb)
 {
 #ifdef CONFIG_SYN_COOKIES
 	const struct tcphdr *th = tcp_hdr(skb);
@@ -1869,13 +1872,17 @@ u16 tcp_v4_get_syncookie(struct sock *sk, struct iphdr *iph,
 
 INDIRECT_CALLABLE_DECLARE(struct dst_entry *ipv4_dst_check(struct dst_entry *,
 							   u32));
-/* The socket must have it's spinlock held when we get
+/** The socket must have it's spinlock held when we get
  * here, unless it is a TCP_LISTEN socket.
- *
+ * (在到达这里时，套接字必须持有它的自旋锁，除非它是一个 TCP_LISTEN 套接字。)
+ * 
  * We have a potential double-lock case here, so even when
  * doing backlog processing we use the BH locking scheme.
  * This is because we cannot sleep with the original spinlock
  * held.
+ * (这里存在潜在的重复加锁情况，因此即使在进行 backlog（积压队列）处理时，我们也使用 BH（下半部·Bottom Half）锁定方案。这是因为在持有原始自旋锁的情况下我们不能睡眠。)
+ * 
+ * 1. int tcp_v4_rcv(struct sk_buff *skb) 进入, sk 是监听套接字?(sk->sk_state == TCP_LISTEN)
  */
 __attribute__((optimize("Og"))) int tcp_v4_do_rcv(struct sock *sk, struct sk_buff *skb)
 {
@@ -1911,21 +1918,25 @@ __attribute__((optimize("Og"))) int tcp_v4_do_rcv(struct sock *sk, struct sk_buf
 	if (sk->sk_state == TCP_LISTEN) {
 		struct sock *nsk = tcp_v4_cookie_check(sk, skb);
 
-		if (!nsk)
+		if (!nsk) {
 			return 0;
+		}
 		if (nsk != sk) {
 			reason = tcp_child_process(sk, nsk, skb);
 			sock_put(nsk);
-			if (reason)
+			if (reason) {
 				goto reset;
+			}
 			return 0;
 		}
-	} else
+	} else {
 		sock_rps_save_rxhash(sk, skb);
+	}
 
 	reason = tcp_rcv_state_process(sk, skb);
-	if (reason)
+	if (reason) {
 		goto reset;
+	}
 	return 0;
 
 reset:
@@ -2157,6 +2168,75 @@ static void tcp_v4_fill_cb(struct sk_buff *skb, const struct iphdr *iph,
  * </pre>
  *
  * 
+ * (3) sk = req->rsk_listener        (TCP_NEW_SYN_RECV 分支, lookup: 之后的 if 块)
+ *
+ * 要 sk = req->rsk_listener，是因为进入这个 if 时 sk 并不是真正的 socket，而是 request_sock 强转出来的 struct sock *。它只是 ehash 里按四元组命中第三次握手 ACK 的“占位符”。后面的处理都属于监听套接字，所以要把 sk 换回监听者，同时用局部变量 req 留住这个迷你套接字。
+ *
+ * req->rsk_listener 是收到 SYN 并创建这个 req 的那个监听套接字（调用过 listen()、状态为 TCP_LISTEN 的 socket）。
+ *
+ * <pre>
+ * 流程:
+ *
+ *  SYN 到达(sk = 监听套接字)
+ *    tcp_conn_request()
+ *      ├── req = inet_reqsk_alloc(ops, sk, attach=true)     rsk_listener = sk，listener 引用 +1
+ *      ├── inet_csk_reqsk_queue_hash_add(sk, req)           req 以 struct sock 身份插入 ehash，rsk_refcnt = 3
+ *      └── reqsk_put(req)                                   稳定后 = 2(ehash 1 个 + 定时器 1 个)
+ *
+ *  ACK 到达(第三次握手)
+ *    __inet_lookup_established()                            四元组在 ehash 命中 req，req 引用 +1，refcounted = true
+ *    tcp_v4_rcv()
+ *      req = inet_reqsk(sk)                                 此时 sk 其实是 req
+ *      sk  = req->rsk_listener                              换回监听套接字
+ * </pre>
+ *
+ * (3-1) 为什么 lookup 拿到的 sk 是 req，不是 listener
+ * > - request_sock 的第一个成员就是 struct sock_common，所以可以在 struct sock * 和 struct request_sock * 之间强转(inet_reqsk() / req_to_sk())
+ * > - SYN 到达时: tcp_input.c:tcp_conn_request() 创建 req 后，由 inet_connection_sock.c:inet_csk_reqsk_queue_hash_add() 把 req 以 struct sock 的身份插入 ehash(和 ESTABLISHED、TIME_WAIT 同一张表)
+ * > - req 的状态是 TCP_NEW_SYN_RECV(ireq_state 就是 skc_state)，hash 按「未来这条连接」的四元组计算
+ * > - 所以第三次握手的 ACK 到达时，inet_hashtables.c:__inet_lookup_established() 按四元组在 ehash 里命中的是 req，不是 listener
+ *
+ * (3-2) req->rsk_listener 在哪里赋值
+ * > - 定义: request_sock.h 中 #define rsk_listener __req_common.skc_listener。这个槽位是 union: full sock 存 skc_flags，timewait sock 存 skc_tw_dr，只有 request_sock 拿它存监听者指针(sock.h:struct sock_common)
+ * > - 赋值: tcp_input.c:tcp_conn_request() -> inet_reqsk_alloc(rsk_ops, sk, !want_cookie)，这里的 sk 就是监听套接字 -> inet_connection_sock.c:reqsk_alloc_noprof() 先 refcount_inc_not_zero(&sk_listener->sk_refcnt)，再 req->rsk_listener = sk_listener
+ * > - 归还: req 释放时，inet_connection_sock.c:__reqsk_free() 中 sock_put(req->rsk_listener)
+ * > - syncookie 场景 attach_listener = false，rsk_listener = NULL: 这种 req 不入 ehash，发完 SYN+ACK 就释放(tcp_input.c:tcp_conn_request() 的 want_cookie 分支)，不会进入这个 if
+ * > - 别和 req->sk 混淆: 分配时是 NULL，握手完成后才指向 child(inet_connection_sock.c:inet_csk_reqsk_queue_add)
+ *
+ * (3-3) 赋值之后的处理为什么必须是监听套接字
+ * > - req 只有 sock_common 那部分，没有接收队列，也没有 icsk_accept_queue
+ * > - xfrm4_policy_check(): IPsec 策略挂在 socket 上
+ * > - tcp_inbound_hash(): MD5/AO 密钥属于监听套接字
+ * > - tcp_filter(): cgroup BPF 程序按监听套接字所在的 cgroup 查找
+ * > - tcp_check_req(): SYN 重传用 tcp_rtx_synack(sk, req)；ACK 合法后 syn_recv_sock(sk, ...) 从 listener 克隆出 child(tcp_minisocks.c:tcp_check_req)
+ * > - inet_csk_reqsk_queue_add(): child 挂进的是 listener 的 icsk_accept_queue
+ * > - tcp_child_process(): 握手完成后 parent->sk_data_ready(parent) 唤醒 listener 上的 accept()
+ * > - sk_drops_skbadd(): 丢包计数记在 listener 上
+ *
+ * (3-4) 为什么赋给 sk，而不是新开一个变量
+ * > - 原来的 sk 已经被 req = inet_reqsk(sk) 保存，sk 这个变量空出来了
+ * > - 函数尾部的 process: / discard_and_relse: / put_and_return: 都是按「sk + refcounted」写的，复用 sk 后这个 if 块可以直接接到公共出口
+ *
+ * (3-5) 紧接着的引用计数为什么要这么写
+ * > - lookup 加的引用在 req 上，不在 listener 上，所以每条退出路径都用 reqsk_put(req) 抵消
+ * > - req 对 listener 的引用归 req 所有，req 一释放就没了，所以 sock_hold(sk) 给本函数自己拿一个 listener 引用
+ * > - 之后 refcounted = true 重新置位，这时 refcounted 描述的才是 sk，出口处的 sock_put(sk) 才配平
+ * > - 成功创建 child 是唯一的例外: inet_connection_sock.c:inet_csk_complete_hashdance() 摘掉 ehash 和定时器的引用，再把 lookup 的那个引用转交给 accept 队列，直到 accept() 取走 child
+ *
+ * (3-6) if (unlikely(sk->sk_state != TCP_LISTEN))
+ * > - req 持有引用，只保证 listener 这块内存没被释放，不保证它还在监听: SYN 和 ACK 之间 listener 可能已经被 close()
+ * > - reuseport_migrate_sock() 在同一个 SO_REUSEPORT 组里挑一个新 listener 接手这条请求(sock_reuseport.c:reuseport_migrate_sock)
+ * > - 挑不到就丢弃 req，goto lookup 重新查找
+ *
+ * (3-7) if (nsk == sk)
+ * > - ACK 号非法时，tcp_check_req() 原样返回 listener(tcp_minisocks.c:tcp_check_req 中的 return sk)
+ * > - 这里还原 cb 后落到 process:，交给 listener 走普通路径
+ *
+ * (3-8) 设计由来
+ * > - v4.4 之前，req 只挂在 listener 的 accept 队列链表上，处理 ACK 要先找到 listener，再在它的锁下遍历链表
+ * > - Eric Dumazet 的提交 079096f103fa「tcp/dccp: install syn_recv requests into ehash table」把 req 直接插进 ehash，ACK 就能像已建立连接一样无锁命中
+ * > - 代价是在 ehash 里找到的是一个「假 socket」，必须能找回真正的 listener，这就是 rsk_listener 和这一行赋值存在的原因
+ *
  */
 __attribute__((optimize("Og"))) int tcp_v4_rcv(struct sk_buff *skb)
 {
@@ -2230,6 +2310,12 @@ lookup:
 		bool req_stolen = false;
 		struct sock *nsk;
 
+		/**
+		 * 要 sk = req->rsk_listener，是因为进入这个 if 时 sk 并不是真正的 socket，而是 request_sock 强转出来的 struct sock *。它只是 ehash 里按四元组命中第三次握手 ACK 的“占位符”。后面的处理都属于监听套接字，所以要把 sk 换回监听者，同时用局部变量 req 留住这个迷你套接字。
+		 * 
+		 * req->rsk_listener 是收到 SYN 并创建这个 req 的那个监听套接字（调用过 listen()、状态为 TCP_LISTEN 的 socket）。
+		 * (详细说明见函数注释的 (3))
+		 */
 		sk = req->rsk_listener;
 		if (!xfrm4_policy_check(sk, XFRM_POLICY_IN, skb))
 			drop_reason = SKB_DROP_REASON_XFRM_POLICY;

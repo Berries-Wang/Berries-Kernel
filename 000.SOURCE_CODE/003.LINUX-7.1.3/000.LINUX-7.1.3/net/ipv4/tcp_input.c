@@ -7108,11 +7108,16 @@ static void tcp_rcv_synrecv_state_fastopen(struct sock *sk)
 	tcp_rearm_rto(sk);
 }
 
-/*
+/**
  *	This function implements the receiving procedure of RFC 793 for
  *	all states except ESTABLISHED and TIME_WAIT.
+ *   此函数实现了 RFC 793 的接收流程，适用于除 ESTABLISHED 和 TIME_WAIT
+ * 之外的所有状态。
+ * 
+ * 
  *	It's called from both tcp_v4_rcv and tcp_v6_rcv and should be
  *	address independent.
+ *  它由 tcp_v4_rcv 和 tcp_v6_rcv 共同调用，应当与地址族无关。
  */
 enum skb_drop_reason
 tcp_rcv_state_process(struct sock *sk, struct sk_buff *skb)

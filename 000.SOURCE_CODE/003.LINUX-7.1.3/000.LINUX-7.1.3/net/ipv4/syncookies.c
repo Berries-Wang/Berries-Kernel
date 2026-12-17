@@ -397,8 +397,9 @@ out:
 /* On input, sk is a listener.
  * Output is listener if incoming packet would not create a child
  *           NULL if memory could not be allocated.
+ * (当传入的数据包不会创建子套接字时，输出（返回）监听套接字；若内存分配失败，则输出 NULL。)
  */
-struct sock *cookie_v4_check(struct sock *sk, struct sk_buff *skb)
+__attribute__((optimize("Og"))) struct sock *cookie_v4_check(struct sock *sk, struct sk_buff *skb)
 {
 	struct ip_options *opt = &TCP_SKB_CB(skb)->header.h4.opt;
 	const struct tcphdr *th = tcp_hdr(skb);

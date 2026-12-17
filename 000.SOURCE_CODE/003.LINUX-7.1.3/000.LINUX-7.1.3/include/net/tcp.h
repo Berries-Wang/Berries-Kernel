@@ -1684,7 +1684,7 @@ static inline bool tcp_checksum_complete(struct sk_buff *skb)
 
 enum skb_drop_reason tcp_add_backlog(struct sock *sk, struct sk_buff *skb);
 
-static inline enum skb_drop_reason
+__attribute__((optimize("Og"))) static inline enum skb_drop_reason
 tcp_filter(struct sock *sk, struct sk_buff *skb)
 {
 	const struct tcphdr *th = (const struct tcphdr *)skb->data;

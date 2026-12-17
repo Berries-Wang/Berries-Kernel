@@ -975,19 +975,24 @@ embryonic_reset:
 	return NULL;
 }
 
-/*
+/**
  * Queue segment on the new socket if the new socket is active,
  * otherwise we just shortcircuit this and continue with
  * the new socket.
+ * 如果新套接字处于活动状态，则将数据段排入新套接字的队列；
+ * 否则我们直接跳过这一步，继续处理新套接字。
  *
  * For the vast majority of cases child->sk_state will be TCP_SYN_RECV
  * when entering. But other states are possible due to a race condition
  * where after __inet_lookup_established() fails but before the listener
  * locked is obtained, other packets cause the same connection to
  * be created.
+ * 在绝大多数情况下，进入此处时 child->sk_state 为 TCP_SYN_RECV。
+ * 但由于竞态条件，也可能出现其他状态：即在 __inet_lookup_established()
+ * 失败之后、但在获取监听者锁之前，其他数据包导致同一连接被创建。
  */
 
-enum skb_drop_reason tcp_child_process(struct sock *parent, struct sock *child,
+__attribute__((optimize("Og"))) enum skb_drop_reason tcp_child_process(struct sock *parent, struct sock *child,
 				       struct sk_buff *skb)
 	__releases(&((child)->sk_lock.slock))
 {

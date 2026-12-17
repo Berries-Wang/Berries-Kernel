@@ -474,7 +474,7 @@ static inline struct sock *inet_lookup(struct net *net,
  * @param dport  目标端口
  * @param ehashfn  哈希函数指针
  */
-static inline struct sock *inet_steal_sock(struct net *net, struct sk_buff *skb, int doff,
+__attribute__((optimize("Og"))) static inline struct sock *inet_steal_sock(struct net *net, struct sk_buff *skb, int doff,
 			     const __be32 saddr, const __be16 sport,
 			     const __be32 daddr, const __be16 dport,
 			     bool *refcounted, inet_ehashfn_t *ehashfn)

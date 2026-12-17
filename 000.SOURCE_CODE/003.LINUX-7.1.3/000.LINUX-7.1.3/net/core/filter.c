@@ -127,6 +127,10 @@ EXPORT_SYMBOL_GPL(copy_bpf_fprog_from_user);
  * than pkt_len we keep whole skb->data. This is the socket level
  * wrapper to bpf_prog_run. It returns 0 if the packet should
  * be accepted or a drop_reason if the packet should be tossed.
+ * (运行eBPF程序，然后根据程序返回的值将skb->data裁剪到正确的大小。
+ * 如果pkt_len为0，我们就丢弃该数据包。如果skb->len小于pkt_len，
+ * 我们就保留整个skb->data。这是bpf_prog_run的套接字级别的包装函数。
+ * 如果数据包应该被接受，它返回0；如果数据包应该被丢弃，它返回一个drop_reason。)
  *
  */
 __attribute__((optimize("Og"))) enum skb_drop_reason
