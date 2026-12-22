@@ -6,6 +6,12 @@
 |IOMMU(Input-Output Memory Management Unit)|x86 架构（Intel 和 AMD）的称呼|- [AMD I/O Virtualization Technology (IOMMU) Specification](../../../007.BOOKs/AMD-48882_IOMMU.pdf)#'Figure 1: Example Platform Architecture'|- ![20260127193716.jpg](./../999.IMGS/20260127193716.jpg)|
 |-|-|-|-|
 |SMMU(System Memory Management Unit)|ARM 架构|- [ARM:Learn the Architecture - SMMU Software Guide](../../../007.BOOKs/learn_the_architecture_-_smmu_software_guide_109242_0100_01_en.pdf)|- ![20260127191312.jpg](../999.IMGS/20260127191312.jpg)|
+|-|-|-|-|
+|- ATS(Address Translation Services)|-Address Translation Services (ATS) extends the PCIe protocol to support an SMMU that translates DMA addresses in advance. The translated addresses are subsequently cached in the local TLB of a PCIe device. The local TLB is named as Address Translation Cache (ATC). Locating translated addresses in the device aims to reduce latency and provides a scalable, distributed caching system that improves I/O performance. See the PCI Express Base Specification for more information about the mechanism of ATS.(地址转换服务（ATS，Address Translation Services）对 PCIe 协议进行了扩展，以支持 SMMU 预先转换 DMA 地址。转换后的地址随后缓存在 PCIe 设备的本地 TLB 中。该本地 TLB 称为地址转换缓存（ATC，Address Translation Cache）。将转换后的地址缓存在设备端，旨在降低延迟，并提供可扩展的分布式缓存机制，从而提升 I/O 性能。有关 ATS 机制的更多信息，请参阅《PCI Express 基础规范》。)|- [3.6 Address Translation Services](../../../007.BOOKs/learn_the_architecture_-_smmu_software_guide_109242_0100_01_en.pdf) <br/>- 参考资料中，也有很多介绍IOMMU&ATS的|-|
+|-|-|-|-|
+|- IOMMU|- Key capabilities: <br/>1. Memory protection for DMA <br/>2. Virtual address translation for DMA <br/>3. Interrupt remapping and virtualization <br/>4. IO can share CPU page tables|- [VIRTUALIZING IO THROUGH  THE IO MEMORY MANAGEMENT UNIT (IOMMU) ANDY KEGEL, PAUL BLINZER, ARKA BASU, MAGGIE CHAN ASPLOS 2016](../../../007.BOOKs/IOMMU_TUTORIAL_ASPLOS_2016.pdf)|-|
+|-|-|-|-|
+|-|-|-|-|
 
 ---
 
@@ -23,3 +29,16 @@ The I/O Memory Management Unit (IOMMU) extends the AMD64 system architecture by 
 ## 参考资料
 - [IOMMU和Arm SMMU介绍](https://www.openeuler.openatom.cn/zh/blog/wxggg/2020-11-21-iommu-smmu-intro.html)
   + [IOMMU和Arm SMMU介绍:png](../999.IMGS/Screenshot%202026-01-27%20at%2019-40-54%20IOMMU和Arm%20SMMU介绍%20openEuler社区.png)
+- [VIRTUALIZING IO THROUGH THE IO MEMORY MANAGEMENT UNIT (IOMMU)](../../../007.BOOKs/IHI0098B_amba_chi_c2c_architecture_spec.pdf)
+  + 设备（如GPU）&CPU有各自的物理内存，但是共用同一个虚拟地址空间 的实现方式
+- [Accelerating Scientific Workflows with the NVIDIA Grace Hopper Platform](../../../007.BOOKs/098.NVIDIA/Accelerating_Scientific_Workflows_with_the_NVIDIA_Grace_Hopper_Platform_SC23.pdf)
+  + 设备（如GPU）&CPU有各自的物理内存，但是共用同一个虚拟地址空间 的实现方式
+- [Arm® System Memory Management Unit Architecture SpecificationSMMU architecture version 3](../../../007.BOOKs/SMMU_IHI0070H_a-System_Memory_Management_Unit_Architecture_Specification.pdf)
+- [AMD I/O Virtualization Technology (IOMMU) Specification](../../../007.BOOKs/AMD-48882_IOMMU.pdf)
+- [演讲PPT,可以详细参考] [VIRTUALIZING IO THROUGH  THE IO MEMORY MANAGEMENT UNIT (IOMMU) ANDY KEGEL, PAUL BLINZER, ARKA BASU, MAGGIE CHAN ASPLOS 2016](../../../007.BOOKs/IOMMU_TUTORIAL_ASPLOS_2016.pdf)
+  + 设备（如GPU）&CPU有各自的物理内存，但是共用同一个虚拟地址空间 的实现方式
+  + （ IOMMU ）Key capabilities:
+    1. Memory protection for DMA
+    2. Virtual address translation for DMA
+    3. Interrupt remapping and virtualization
+    4. IO can share CPU page tables
