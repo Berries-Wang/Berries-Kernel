@@ -1,5 +1,5 @@
 # IOMMU / SMMU
-在计算机体系结构中IOMMU（Input Output Memory Management Unit）是将设备直接内存访问（DMA）的IO总线和物理内存连接的内存管理单元，和传统的MMU一样，`IOMMU将设备可见的虚拟地址（IOVA）映射到物理地址`<sup>场景:DMA</sup>。**不同的平台有不同的IOMMU**，如**Intel的IOMMU**，PCIE图形卡使用的图形重映射表（GART），**ARM平台的IOMMU是SMMU**（System Memory Management），它们主要功能都是完成设备可见的IOVA到物理地址的映射
+在计算机体系结构中IOMMU（Input Output Memory Management Unit）是将设备直接内存访问（DMA）的IO总线和物理内存连接的内存管理单元，和传统的MMU一样，`IOMMU将设备可见的虚拟地址（IOVA）映射到物理地址`<sup>场景:DMA</sup>。**不同的平台有不同的IOMMU**，如**Intel的IOMMU**，PCIE图形卡使用的图形重映射表（GART），**ARM平台的IOMMU是SMMU**（System Memory Management），它们主要功能都是完成设备可见的IOVA（IO虚拟地址）到物理地址的映射
 
 |名称|说明|参考资料|示意图|
 |-|-|-|-|
