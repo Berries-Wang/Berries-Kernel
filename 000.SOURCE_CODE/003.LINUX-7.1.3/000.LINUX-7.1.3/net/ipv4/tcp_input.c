@@ -6678,11 +6678,14 @@ void tcp_init_transfer(struct sock *sk, int bpf_op, struct sk_buff *skb)
 	icsk->icsk_af_ops->rebuild_header(sk);
 	tcp_init_metrics(sk);
 
-	/* Initialize the congestion window to start the transfer.
+	/** Initialize the congestion window to start the transfer.
 	 * Cut cwnd down to 1 per RFC5681 if SYN or SYN-ACK has been
 	 * retransmitted. In light of RFC6298 more aggressive 1sec
 	 * initRTO, we only reset cwnd when more than 1 SYN/SYN-ACK
 	 * retransmission has occurred.
+	 * (初始化拥塞窗口以开始传输。如果 SYN 或 SYN-ACK 被重传过，
+	 * 则按照 RFC5681 将 cwnd 降为 1。鉴于 RFC6298 中更激进的 1 秒 initRTO，
+	 * 我们只在发生超过 1 次 SYN/SYN-ACK 重传时才重置 cwnd。)
 	 */
 	if (tp->total_retrans > 1 && tp->undo_marker)
 		tcp_snd_cwnd_set(tp, 1);
@@ -6697,6 +6700,9 @@ void tcp_init_transfer(struct sock *sk, int bpf_op, struct sk_buff *skb)
 	tcp_init_buffer_space(sk);
 }
 
+/**
+ * 在主动连接（客户端）收到 SYN-ACK 后，完成从 SYN_SENT 到 ESTABLISHED 状态的最终转换与初始化工作
+ */
 void tcp_finish_connect(struct sock *sk, struct sk_buff *skb)
 {
 	struct tcp_sock *tp = tcp_sk(sk);

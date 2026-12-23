@@ -966,6 +966,9 @@ void tcp_send_window_probe(struct sock *sk);
 /* TCP uses 32bit jiffies to save some space.
  * Note that this is different from tcp_time_stamp, which
  * historically has been the same until linux-4.13.
+ * (TCP 使用 32 位的 jiffies 来节省一些空间。注意这与 tcp_time_stamp 不同，后者在 Linux 4.13 之前历史上一直与之相同。)
+ * 
+ * tcp_jiffies32 是从系统启动开始计数的、截断为 32 位的内核节拍时间，单位是 jiffy，不是 Unix 时间戳，也不是纳秒级高精度时间。
  */
 #define tcp_jiffies32 ((u32)jiffies)
 

@@ -991,6 +991,45 @@ static inline struct user_namespace *sk_user_ns(const struct sock *sk)
 	return sk->sk_socket->file->f_cred->user_ns;
 }
 
+/**
+ * @brief 套接字标志位枚举（struct sock->sk_flags 位图）
+ *
+ * 定义 Linux 内核中 struct sock->sk_flags（unsigned long）里各标志位的位号。
+ * 枚举值即 bit 编号，从 0 开始（SOCK_DEAD=0 ~ SOCK_TIMESTAMPING_ANY=29），
+ * 读写使用 sock_set_flag()/sock_reset_flag()/sock_flag()。
+ * 位号受 unsigned long 宽度限制（32 位平台最多 32 个，当前已用 30 个），新增标志应追加在末尾。
+ *
+ * @param SOCK_DEAD                     套接字已孤儿化：用户态已 close()，struct socket 已与 struct sock 脱钩，由 sock_orphan() 置位；协议栈可能仍持有 sock 收尾（如等 FIN 被确认）；此后没有等待队列可唤醒，相关路径据此跳过唤醒或直接销毁 sock
+ * @param SOCK_DONE                     接收方向已结束：tcp_fin() 处理对端 FIN 时置位，recvmsg() 读空接收队列后返回 0（EOF）；tcp_connect()/tcp_disconnect()/sk_clone_lock() 时清除；vsock、SMC 等协议也用它表示对端已关闭
+ * @param SOCK_URGINLINE                SO_OOBINLINE：带外（紧急）数据留在普通接收流中随正常数据读取，而不是用 MSG_OOB 单独取走（置位后 tcp_recv_urg() 返回 -EINVAL）
+ * @param SOCK_KEEPOPEN                 SO_KEEPALIVE：启用 TCP 保活，连接空闲达到 keepalive_time 后由 tcp_keepalive_timer() 发送探测报文；未置位时保活定时器回调直接返回
+ * @param SOCK_LINGER                   SO_LINGER（l_onoff 非 0）：close() 时阻塞等待连接关闭完成（数据发完并被 ACK），最长等 sk_lingertime；sk_lingertime 为 0 时不等待，走 disconnect() 中止连接（丢弃未发数据，必要时发 RST）
+ * @param SOCK_DESTROY                  仅 X.25 使用：x25_release() 在连接尚未拆除（状态 1/3/4）时发出 Clear Request 后与 SOCK_DEAD 一起置位；心跳定时器 x25_heartbeat_expiry() 见此标志即销毁 socket；与 include/uapi/linux/sock_diag.h 的同名宏无关
+ * @param SOCK_BROADCAST                SO_BROADCAST：允许向广播地址发送报文；未置位时目的路由为广播会失败，如 udp_sendmsg() 返回 -EACCES
+ * @param SOCK_TIMESTAMP                旧式时间戳：由 sock_enable_timestamp() 置位（ioctl SIOCGSTAMP 取时间戳、或设置 SO_TIMESTAMP* 时）；置位后 sock_recv_cmsgs() 把收到报文的 skb->tstamp 记入 sk->sk_stamp，供 ioctl 读取
+ * @param SOCK_ZAPPED                   尚未绑定：sock_init_data() 置位，表示 socket 还没有绑定地址（不在协议哈希表中）；X.25、L2TP、LLC 等协议族在绑定地址成功后清除；X.25/L2TP 不允许自动绑定，未 bind 就 connect() 返回 -EINVAL；inet 族（TCP/UDP）不使用该标志
+ * @param SOCK_USE_WRITE_QUEUE          sock_wfree() 释放 skb 内存时不调用 sk->sk_write_space()，改由协议自己掌握可写通知的时机；TCP（tcp_init_sock()）、SCTP 端点、ICMP socket 会置位
+ * @param SOCK_DBG                      SO_DEBUG：置位需要 CAP_NET_ADMIN；协议栈已不据此输出调试信息，仅保存并回读（MPTCP/SMC 会同步到子流）
+ * @param SOCK_RCVTSTAMP                SO_TIMESTAMP(_OLD/_NEW)：每个收到的报文附带接收时间戳控制消息（sock_recv_timestamp()）
+ * @param SOCK_RCVTSTAMPNS              SO_TIMESTAMPNS(_OLD/_NEW)：同上，但时间戳以纳秒精度上报（SCM_TIMESTAMPNS*）
+ * @param SOCK_LOCALROUTE               SO_DONTROUTE：发送时不经过网关，只匹配链路本地路由（ip_sendmsg_scope() 返回 RT_SCOPE_LINK），等价于每条报文都带 MSG_DONTROUTE
+ * @param SOCK_MEMALLOC                 sk_set_memalloc() 置位：该 socket 分配内存时允许动用紧急储备（sk_allocation 加 __GFP_MEMALLOC）；用于 swap over NFS/NBD/iSCSI 等场景，保证换出路径在内存紧张时仍能推进
+ * @param SOCK_TIMESTAMPING_RX_SOFTWARE SOF_TIMESTAMPING_RX_SOFTWARE：请求由内核软件在接收路径为报文打时间戳（不依赖网卡硬件）；与 SOCK_TIMESTAMP 共同构成 SK_FLAGS_TIMESTAMP，首次置位时打开全局网络时间戳（net_enable_timestamp()）
+ * @param SOCK_FASYNC                   fasync() 已激活：进程经 fcntl(F_SETFL, O_ASYNC) 登记后置位，sk_wake_async() 据此在有事件时发 SIGIO
+ * @param SOCK_RXQ_OVFL                 SO_RXQ_OVFL：报文附带 SO_RXQ_OVFL 控制消息，内容是该 socket 因接收队列溢出而丢弃的报文数（sock_recv_drops()）
+ * @param SOCK_ZEROCOPY                 SO_ZEROCOPY：应用承诺处理错误队列上的完成通知，从而允许本 socket 用 MSG_ZEROCOPY 发送（直接从用户态页面封包，发送完成后经错误队列 MSG_ZEROCOPY 通知应用释放页面）
+ * @param SOCK_WIFI_STATUS              SO_WIFI_STATUS：请求把无线状态上报用户态，收到的报文附带 SCM_WIFI_STATUS 控制消息（是否已被 802.11 层确认及信号强度）
+ * @param SOCK_NOFCS                    SO_NOFCS：告诉网卡不要生成以太网 FCS，改用用户态所发报文的最后 4 字节；仅 AF_PACKET 支持
+ * @param SOCK_FILTER_LOCKED            SO_LOCK_FILTER：锁定已附加的 socket 过滤器，之后 SO_ATTACH_FILTER/SO_ATTACH_BPF/SO_DETACH_FILTER 均返回 -EPERM，且置位后不能再解除锁定
+ * @param SOCK_SELECT_ERR_QUEUE         SO_SELECT_ERR_QUEUE：错误队列（sk_error_queue）有数据时也唤醒 select()/poll()/epoll 并上报 EPOLLPRI（如 ICMP 错误、发送时间戳、零拷贝完成通知）
+ * @param SOCK_RCU_FREE                 最后一个引用释放后不立即销毁，而是经 call_rcu() 等一个 RCU 宽限期再释放（sk_destruct()），使无锁 RCU 查找路径可安全访问 sk 字段；UDP、raw、ping、TCP 监听 socket（inet_hash()）、AF_XDP 等置位
+ * @param SOCK_TXTIME                   SO_TXTIME：启用按发送时刻调度（Launch Time），之后 sendmsg() 可用 SCM_TXTIME 为报文指定发送时刻，由 ETF/TAPRIO qdisc 在该时刻发出；未置位时使用 SCM_TXTIME 返回 -EINVAL
+ * @param SOCK_XDP                      已附着 XDP：tun/tap 设备挂上 XDP 程序时，tun_xdp_set()/tun_attach() 给其对应 socket 置位；vhost_net 据此改用 XDP 帧格式的批量收包路径
+ * @param SOCK_TSTAMP_NEW               时间戳控制消息统一使用 64 位结构（__kernel_timeval/__kernel_timespec，y2038 安全）；由 SO_TIMESTAMP_NEW/SO_TIMESTAMPNS_NEW/SO_TIMESTAMPING_NEW 置位，此后 getsockopt(SO_TIMESTAMP_OLD) 等返回 0
+ * @param SOCK_RCVMARK                  SO_RCVMARK：每个报文附带 SO_MARK 控制消息，内容为该 skb 的 mark（sock_recv_mark()）
+ * @param SOCK_RCVPRIORITY              SO_RCVPRIORITY：每个报文附带 SO_PRIORITY 控制消息，内容为该 skb 的 priority（sock_recv_priority()）
+ * @param SOCK_TIMESTAMPING_ANY         sk->sk_tsflags 是否含 TSFLAGS_ANY（SOF_TIMESTAMPING_SOFTWARE | SOF_TIMESTAMPING_RAW_HARDWARE）的缓存副本；置位表示任一接收时间戳已开启；sock_recv_cmsgs() 借 FLAGS_RECV_CMSGS 一次读出 sk_flags 即可快速判断是否要调用 __sock_recv_cmsgs()
+ */
 /* Sock flags */
 enum sock_flags {
 	SOCK_DEAD,
