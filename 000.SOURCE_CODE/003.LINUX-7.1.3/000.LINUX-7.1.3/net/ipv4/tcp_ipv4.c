@@ -1717,17 +1717,22 @@ drop:
 }
 
 
-/*
+/**
+ * 1. 断点打在这里,查看一下调用堆栈
+ * 
  * The three way handshake has completed - we got a valid synack -
  * now create the new socket.
+ * 三次握手已经完成——我们收到了一个有效的 SYN-ACK——现在创建新的套接字
+ * 
+ * > 服务端收到客户端的 SYN 包后，并不会立即创建完整的 struct sock，而是分配一个 struct request_sock（也常被称为“mini-sock”或轻量级套接字）。这个结构体只保存完成握手所需的最小信息（如序列号、MSS、对端地址端口等），然后被挂入半连接队列（syn_table，一个哈希表）。
+ * 
  */
-struct sock *tcp_v4_syn_recv_sock(const struct sock *sk, struct sk_buff *skb,
+__attribute__((optimize("Og"))) struct sock *tcp_v4_syn_recv_sock(const struct sock *sk, struct sk_buff *skb,
 				  struct request_sock *req,
 				  struct dst_entry *dst,
 				  struct request_sock *req_unhash,
 				  bool *own_req,
-				  void (*opt_child_init)(struct sock *newsk,
-							 const struct sock *sk))
+				  void (*opt_child_init)(struct sock *newsk, const struct sock *sk))
 {
 	struct inet_request_sock *ireq;
 	bool found_dup_sk = false;
@@ -1960,7 +1965,16 @@ err_discard:
 }
 EXPORT_SYMBOL(tcp_v4_do_rcv);
 
-enum skb_drop_reason tcp_add_backlog(struct sock *sk, struct sk_buff *skb)
+
+/**
+ * 在套接字已被用户进程占用时，尝试将收到的 TCP 数据包（skb）放入该套接字的 sk_backlog 队列中暂存，避免在软中断上下文里直接处理或丢弃
+ * 哪里来的数据包(TCP连接尚未建立好):
+ * 第三次握手 ACK 携带的“数据”，就是客户端本来准备在连接建立后立刻发送的应用层载荷（比如 HTTP 请求、业务协议的首个报文）。
+ * 场景通常是客户端为了省掉一个往返时间（RTT），把“确认连接”和“发送首包数据”合并到同一个 TCP 段里发出
+ * 
+ * 
+ */
+__attribute__((optimize("Og"))) enum skb_drop_reason tcp_add_backlog(struct sock *sk, struct sk_buff *skb)
 {
 	u32 tail_gso_size, tail_gso_segs;
 	struct skb_shared_info *shinfo;
@@ -2208,7 +2222,7 @@ static void tcp_v4_fill_cb(struct sk_buff *skb, const struct iphdr *iph,
  * > - xfrm4_policy_check(): IPsec 策略挂在 socket 上
  * > - tcp_inbound_hash(): MD5/AO 密钥属于监听套接字
  * > - tcp_filter(): cgroup BPF 程序按监听套接字所在的 cgroup 查找
- * > - tcp_check_req(): SYN 重传用 tcp_rtx_synack(sk, req)；ACK 合法后 syn_recv_sock(sk, ...) 从 listener 克隆出 child(tcp_minisocks.c:tcp_check_req)
+ * > - >>> tcp_check_req(): SYN 重传用 tcp_rtx_synack(sk, req)；ACK 合法后 syn_recv_sock(sk, ...) 从 listener 克隆出 child(tcp_minisocks.c:tcp_check_req)
  * > - inet_csk_reqsk_queue_add(): child 挂进的是 listener 的 icsk_accept_queue
  * > - tcp_child_process(): 握手完成后 parent->sk_data_ready(parent) 唤醒 listener 上的 accept()
  * > - sk_drops_skbadd(): 丢包计数记在 listener 上
@@ -2315,6 +2329,7 @@ lookup:
 	 */
 	if (sk->sk_state == TCP_NEW_SYN_RECV) {
 		// 表示连接请求的轻量级套接字结构
+		// 服务端收到客户端的 SYN 包后，并不会立即创建完整的 struct sock，而是分配一个 struct request_sock（也常被称为“mini-sock”或轻量级套接字）。这个结构体只保存完成握手所需的最小信息（如序列号、MSS、对端地址端口等），然后被挂入半连接队列（syn_table，一个哈希表）。
 		struct request_sock *req = inet_reqsk(sk);
 		bool req_stolen = false;
 		struct sock *nsk;

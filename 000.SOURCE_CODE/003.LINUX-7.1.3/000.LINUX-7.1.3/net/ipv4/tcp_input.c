@@ -6822,7 +6822,7 @@ static void tcp_try_undo_spurious_syn(struct sock *sk)
 		tp->undo_marker = 0;
 }
 
-static int tcp_rcv_synsent_state_process(struct sock *sk, struct sk_buff *skb,
+__attribute__((optimize("Og"))) static int tcp_rcv_synsent_state_process(struct sock *sk, struct sk_buff *skb,
 					 const struct tcphdr *th)
 {
 	struct inet_connection_sock *icsk = inet_csk(sk);
@@ -7125,8 +7125,7 @@ static void tcp_rcv_synrecv_state_fastopen(struct sock *sk)
  *	address independent.
  *  它由 tcp_v4_rcv 和 tcp_v6_rcv 共同调用，应当与地址族无关。
  */
-enum skb_drop_reason
-tcp_rcv_state_process(struct sock *sk, struct sk_buff *skb)
+__attribute__((optimize("Og"))) enum skb_drop_reason tcp_rcv_state_process(struct sock *sk, struct sk_buff *skb)
 {
 	struct tcp_sock *tp = tcp_sk(sk);
 	struct inet_connection_sock *icsk = inet_csk(sk);
@@ -7158,7 +7157,7 @@ tcp_rcv_state_process(struct sock *sk, struct sk_buff *skb)
 			 */
 			rcu_read_lock();
 			local_bh_disable();
-			// 可能在这里被连接方恢复SYN+ACK
+			// 可能在这里被连接方回复SYN+ACK
 			icsk->icsk_af_ops->conn_request(sk, skb);
 			local_bh_enable();
 			rcu_read_unlock();

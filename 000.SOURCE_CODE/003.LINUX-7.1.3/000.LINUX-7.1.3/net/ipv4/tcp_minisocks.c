@@ -540,14 +540,19 @@ static void smc_check_reset_syn_req(const struct tcp_sock *oldtp,
 
 /* This is not only more efficient than what we used to do, it eliminates
  * a lot of code duplication between IPv4/IPv6 SYN recv processing. -DaveM
- *
+ * 这不仅比我们以前的做法更高效，还消除了 IPv4/IPv6 SYN 接收处理
+ * 之间的大量代码重复。——DaveM
+ * 
  * Actually, we could lots of memory writes here. tp of listening
  * socket contains all necessary default parameters.
+ * 实际上，我们在这里可以进行大量的内存写入。监听套接字的 tp
+ * 包含了所有必要的默认参数。
  */
-struct sock *tcp_create_openreq_child(const struct sock *sk,
+__attribute__((optimize("Og"))) struct sock *tcp_create_openreq_child(const struct sock *sk,
 				      struct request_sock *req,
 				      struct sk_buff *skb)
 {
+	// 基于监听套接字和轻量级套接字，克隆出一个child套接字
 	struct sock *newsk = inet_csk_clone_lock(sk, req, GFP_ATOMIC);
 	const struct inet_request_sock *ireq = inet_rsk(req);
 	struct tcp_request_sock *treq = tcp_rsk(req);
@@ -676,17 +681,25 @@ EXPORT_SYMBOL(tcp_create_openreq_child);
  * Process an incoming packet for SYN_RECV sockets represented as a
  * request_sock. Normally sk is the listener socket but for TFO it
  * points to the child socket.
+ * (处理一个到达 SYN_RECV 套接字的入站数据包，该套接字以
+ * request_sock 表示。通常 sk 是监听套接字，但对于 TFO，
+ * 它指向子套接字。)
  *
  * XXX (TFO) - The current impl contains a special check for ack
  * validation and inside tcp_v4_reqsk_send_ack(). Can we do better?
- *
+ * XXX（TFO）- 当前实现包含一个针对 ACK 校验的特殊检查，
+ * 位于 tcp_v4_reqsk_send_ack() 内部。我们能做得更好吗？
+ * 
  * We don't need to initialize tmp_opt.sack_ok as we don't use the results
+ * 我们不需要初始化 tmp_opt.sack_ok，因为我们不使用这些结果。
  *
  * Note: If @fastopen is true, this can be called from process context.
  *       Otherwise, this is from BH context.
+ * 注意：如果 @fastopen 为 true，这可以从进程上下文调用。
+ *       否则，这是从 BH（下半部）上下文调用。
  */
 
-struct sock *tcp_check_req(struct sock *sk, struct sk_buff *skb,
+__attribute__((optimize("Og"))) struct sock *tcp_check_req(struct sock *sk, struct sk_buff *skb,
 			   struct request_sock *req,
 			   bool fastopen, bool *req_stolen,
 			   enum skb_drop_reason *drop_reason)
@@ -917,11 +930,18 @@ struct sock *tcp_check_req(struct sock *sk, struct sk_buff *skb,
 		return NULL;
 	}
 
-	/* OK, ACK is valid, create big socket and
+	/**
+	 * OK, ACK is valid, create big socket and
 	 * feed this segment to it. It will repeat all
 	 * the tests. THIS SEGMENT MUST MOVE SOCKET TO
 	 * ESTABLISHED STATE. If it will be dropped after
 	 * socket is created, wait for troubles.
+	 * (好，ACK 是有效的，创建完整套接字（big socket, 和轻量级套接字(request_sock)对应）并
+     * 把这个段喂给它。它会重复执行所有测试。
+     * 这个段必须把套接字推进到 ESTABLISHED 状态。
+     * 如果套接字创建后这个段被丢弃了，那就等着出麻烦吧。)
+	 * 
+	 * 这个 syn_recv_sock 在IPv4中对应的是哪个函数? tcp_v4_syn_recv_sock ?
 	 */
 	child = inet_csk(sk)->icsk_af_ops->syn_recv_sock(sk, skb, req, NULL,
 							 req, &own_req, NULL);

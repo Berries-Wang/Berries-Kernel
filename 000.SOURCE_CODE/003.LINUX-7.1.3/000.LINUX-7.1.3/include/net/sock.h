@@ -76,9 +76,10 @@
  * the other protocols.
  */
 
-/* This is the per-socket lock.  The spinlock provides a synchronization
+/** This is the per-socket lock.  The spinlock provides a synchronization
  * between user contexts and software interrupt processing, whereas the
  * mini-semaphore synchronizes multiple users amongst themselves.
+ * (这是每个套接字（per-socket）的锁。自旋锁（spinlock）在用户上下文与软件中断处理之间提供同步，而迷你信号量（mini-semaphore）则在多个用户之间相互同步。)
  */
 typedef struct {
 	union {
@@ -1822,18 +1823,29 @@ void sockopt_release_sock(struct sock *sk);
 bool sockopt_ns_capable(struct user_namespace *ns, int cap);
 bool sockopt_capable(int cap);
 
-/* Used by processes to "lock" a socket state, so that
+/** Used by processes to "lock" a socket state, so that
  * interrupts and bottom half handlers won't change it
  * from under us. It essentially blocks any incoming
  * packets, so that we won't get any new data or any
  * packets that change the state of the socket.
+ * （供进程用来“锁定”套接字状态，这样中断和下半部处理程序
+ * 就不会在背后改动它。它实质上会阻塞任何到来的数据包，
+ * 使我们不会收到任何新数据，也不会收到任何改变套接字
+ * 状态的数据包。）
  *
  * While locked, BH processing will add new packets to
  * the backlog queue.  This queue is processed by the
  * owner of the socket lock right before it is released.
+ * （在锁定期间，BH（下半部）处理会把新数据包加入
+ * backlog 队列。该队列由套接字锁的持有者在释放锁之前
+ * 进行处理。）
+ * 
+ * 
  *
  * Since ~2.3.5 it is also exclusive sleep lock serializing
  * accesses from user process context.
+ * （自 ~2.3.5 起，它还是一个独占的睡眠锁，用于串行化
+ * 来自用户进程上下文的访问。）
  */
 
 static inline void sock_owned_by_me(const struct sock *sk)
@@ -1850,6 +1862,12 @@ static inline void sock_not_owned_by_me(const struct sock *sk)
 #endif
 }
 
+/**
+ * 这个套接字现在是不是被某个用户进程占着???
+ * 
+ * @return false:  该套接字当前没有被任何用户上下文（进程）持有，也就是说套接字锁是空闲的，软中断等上下文可以直接处理这个套接字，不需要走 backlog 暂存路径;
+ * @return true:   该套接字当前正被某个用户上下文（进程）持有，套接字锁处于被占用状态，软中断等上下文不能直接处理这个套接字上的数据包
+ */
 static inline bool sock_owned_by_user(const struct sock *sk)
 {
 	sock_owned_by_me(sk);

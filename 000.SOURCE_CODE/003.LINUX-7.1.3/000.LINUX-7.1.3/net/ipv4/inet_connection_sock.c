@@ -1184,15 +1184,19 @@ static void inet_clone_ulp(const struct request_sock *req, struct sock *newsk,
 	icsk->icsk_ulp_ops->clone(req, newsk, priority);
 }
 
-/**
+/* *
  *	inet_csk_clone_lock - clone an inet socket, and lock its clone
+ *  (克隆一个 inet 套接字，并锁定它的克隆体。)
+ * 从监听套接字克隆出一个新的子套接字，锁定该克隆体，并用 request_sock 中的握手信息初始化它，使其成为承载具体连接的 TCP_SYN_RECV 状态套接字
  *	@sk: the socket to clone
  *	@req: request_sock
  *	@priority: for allocation (%GFP_KERNEL, %GFP_ATOMIC, etc)
  *
  *	Caller must unlock socket even in error path (bh_unlock_sock(newsk))
+ *
+ * 创建出来的Child套接字的服务端端口是什么,和监听套接字的端口一致吗? 是一致的!
  */
-struct sock *inet_csk_clone_lock(const struct sock *sk,
+__attribute__((optimize("Og"))) struct sock *inet_csk_clone_lock(const struct sock *sk,
 				 const struct request_sock *req,
 				 const gfp_t priority)
 {
